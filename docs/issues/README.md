@@ -1,8 +1,33 @@
 # 実装Issue一覧
 
-作成日: 2026-11-19 / 最終同期日: 2026-11-27（Issue #12のみ追加同期） / 最終整理日: 2026-11-29
+作成日: 2026-11-19 / 最終同期日: 2026-11-29（応用9件を追加・同期） / 最終整理日: 2026-11-29
 
-設計書の12実装単位を、1単位1件でGitHub Issueに登録した。各本文の控えをこのディレクトリに保存する。仕様の正本は[設計書](../design/README.md)とし、Issue作成は実装・受け入れ確認の完了を示さない。
+基本12単位と応用9単位を、1単位1件でGitHub Issueに登録した。各本文の控えをこのディレクトリに保存する。仕様の正本は[設計書](../design/README.md)とし、Issue作成は実装・受け入れ確認の完了を示さない。
+
+## 応用9単位のIssue（2026-11-29作成）
+
+[採用した9件案](../design/advanced-issue-plan.md)を推奨着手順で登録した。実装単位は基本1〜12に続く13〜21とし、GitHub Issue番号とは区別する。各本文に確定範囲のAC原文とT原文、未回答AQ、実装前提・確認時期を記載した。
+
+| 応用の着手順 | 実装単位 | GitHub Issue | 本文の控え |
+|---|---|---|---|
+| 1 | 13 | [#30 共通基盤・応用導線を接続する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30) | [本文](13-advanced-common.md) |
+| 2 | 14 | [#31 書籍一覧の検索・並び替え・条件保持を実装する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/31) | [本文](14-book-search.md) |
+| 3 | 15 | [#32 ISBN・出版日を任意化しGoogle Booksの入力補助を接続する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/32) | [本文](15-optional-isbn-google-books.md) |
+| 4 | 16 | [#33 書籍APIへSanctum認証と所有者制限を適用する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/33) | [本文](16-sanctum-book-ownership.md) |
+| 5 | 17 | [#34 本人レビューからマイ読書レポートを集計する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/34) | [本文](17-my-reading-report.md) |
+| 6 | 18 | [#35 本人の読書計画CRUD・読了・状態絞り込みを実装する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/35) | [本文](18-reading-plan-management.md) |
+| 7 | 19 | [#36 本人宛て通知の一覧・既読管理を接続する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/36) | [本文](19-notification-inbox.md) |
+| 8 | 20 | [#37 応用Seederのランダム化と指定読書計画6件を準備する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/37) | [本文](20-advanced-seeders.md) |
+| 9 | 21 | [#38 日次のリマインダー通知と失効処理を二段階で実行する](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/38) | [本文](21-reading-plan-daily-batch.md) |
+
+- 9件を再取得し、タイトル・本文・open状態を確認した。本文控えは取得した本文と一致する。
+- acceptance.mdへAC29項目、test_case.mdへT60項目を追加した。基本AC44項目と既存の履歴・チェックは保持し、応用ACはすべて未確認とする。
+- 未回答AQの案を正式採用していない。仕様保留・後続依存・未実施を区別し、回答後に担当設計と確認項目を更新する。
+- 応用1が共通基盤、応用6が計画、応用7が通知一覧、応用8がSeeder、応用9が日次処理。実装前提は各本文を参照し、Seeder完成を各自動テストの必須依存にはしない。
+- 今回はIssue登録と文書更新のみ。実装・自動テスト・手動UAT・DB操作は行っていない。Issue登録時点の文書差分は未コミット・未pushで、Issue本文にも当時の状態を明記している。
+- 基本Issueの本文・開閉状態・チェック状態は変更していない。
+
+## 基本12単位の作成・同期履歴
 
 以下は基本12単位のIssue作成・本文同期の記録。受け入れ条件44項目は、同期当時の[acceptance.md](../design/acceptance.md)本文を対象に照合した。2026-11-23に更新したGitHub Issue #1〜#12の本文と各控えを同期した。Q-18・22〜26とDB物理条件は承認済み。同期当時はQ-19の表示方針・認証7文言・ログイン入力エラーの統一が確定し、未指定の個別文言は保留、認証の未指定の上限・重複等は暫定採用だった。現在の回答状況は次節と[questions.md](../design/questions.md)を参照する。
 
@@ -14,7 +39,7 @@
 - ISBN・出版日必須、出版日のモデル文字列受け渡しは基本段階の契約。現在はnullable・Bookのdateキャストへ変更する。
 - 固定Seeder・基本13画面・応用対象外の範囲は当時のIssueの対象。現在の応用設計と、[ACの基本記録と応用差分](../design/acceptance.md#基本段階の記録と応用の確認範囲)・[Tの適用段階](../design/test_case.md#基本段階から応用へ変更した確認契約)を参照する。
 
-2026-11-29はこの案内の文書整理日。今回、GitHub本文の再取得・再同期、本文控えの改稿、Issueの状態変更、実装・再検証は行っていない。以下の同期日・一致確認・残件は各記録時点の履歴として保持する。
+基本12単位の2026-11-29の案内整理では、GitHub本文の再取得・再同期、本文控えの改稿、Issueの状態変更、実装・再検証は行っていない。以下の同期日・一致確認・残件は各記録時点の履歴として保持し、同日の応用9件の追加・同期とは区別する。
 
 | 実装単位 | GitHub Issue | 本文の控え |
 |---|---|---|
