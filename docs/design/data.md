@@ -1,12 +1,10 @@
 # データ設計
 
-作成日: 2026-11-14 / S12反映日: 2026-11-15 / 最終整理日: 2026-11-29
+作成日: 2026-11-14 / S12反映日: 2026-11-15 / 最終整理日: 2026-12-05
 
 ## 範囲・根拠
 
-基本7業務テーブル・44列を保持し、2026-11-29のユーザー指示に基づき、booksのNULL許容、Bookの日付キャスト、追加のreading_plans・notifications、本人の読書レポート集計を定義する。共通方針は [README.md](README.md)、機能は[features.mdのAF-01〜08](features.md#応用機能)、画面は[screens.md](screens.md)、回答状態は[questions.md](questions.md)に従う。応用の確定事項と今回の指示は、基本段階の「7表のみ」「ISBN・出版日NOT NULL」「出版日はモデルから文字列」の旧契約より優先する。
-
-物理定義の根拠はS11・最新S12、基本の物理条件は2026-11-19のIssue #1実装指示。追加2表はS11 DR09・DR10、AF-06〜08を根拠とする。未承認の初期状態・再編集・削除連動・通知内容等はAQの保留を維持し、物理案には「（※仕様保留中）」を付ける。今回は設計書だけを更新し、既存Migration・Model・Resource・DBは変更しない。
+基本7業務テーブルの定義と、応用の読書計画・Laravel標準通知・モデル設定・レポート集計を扱う。共通方針は[README.md](README.md)、最新QAの根拠と残件は[questions.md](questions.md#資料と回答状態)。DBのNULL許容とAPI入力の必須条件は別契約であり、APIのISBN・出版日必須は[入力定義](permissions-api.md#入力定義)に従う。設計上の物理案とQAが指定する列・削除条件を区別し、Migration・DBは今回変更しない。
 
 ### 参照資料からの反映・修正
 
@@ -56,7 +54,7 @@ erDiagram
     users ||--o{ notifications : 受信者の論理関連
 ```
 
-T1〜T8の各子行は親1件に属し、T8の削除時動作はAQ-09-09の保留を維持する。T9の受信者は多態関連であり、usersへの物理FKではない。主キーは各表のidで、T9のみUUID。複合UNIQUEはbook_genre(book_id, genre_id)・favorites(user_id, book_id)・review_likes(user_id, review_id)で、複合主キーではない。reviews(user_id, book_id)のUNIQUEは設けない。
+T1〜T8の各子行は親1件に属し、T8の書籍削除CASCADEはAQ-09-09で確定した。T9の受信者は多態関連であり、usersへの物理FKではない。主キーは各表のidで、T9のみUUID。複合UNIQUEはbook_genre(book_id, genre_id)・favorites(user_id, book_id)・review_likes(user_id, review_id)で、複合主キーではない。reviews(user_id, book_id)のUNIQUEは設けない。
 
 ## テーブル定義書
 
@@ -189,32 +187,24 @@ DB::statement('CREATE UNIQUE INDEX genres_name_lower_unique ON genres ((LOWER(na
 
 ### T8 `reading_plans`（追加）
 
-根拠: S11 DR09、AF-06〜07、AQ-06・09、2026-11-29ユーザー指示。**保存する状態値は今回の指定により `in_progress`・`completed`・`expired` の3種類を採用する。** AQ-09-05のうち通常作成の初期値・completed_at設定など、状態値以外の未決は残す。
+AQ-09-18で8列、状態3値、completed_atのNULL許容を確認した。QAが参照するS12の行番号・追加定義は手元の旧控えと一致しないため、QA回答を根拠とする。以下の具体的な型は従来の物理設計案を維持し、QAで列型まで指定されたとしない。
 
-以下はAQ-09-18に対応する具体的な物理設計案（**（※仕様保留中）**）。列型・NULL・索引を示すが、未承認の初期値・重複・削除・再編集の案を確定したものではない。
-
-| 列 | 型の案 | NOT NULLの案 | キー・用途・条件 |
+| 列 | 設計型 | NOT NULL | キー・用途 |
 |---|---|---|---|
-| `id` | bigint unsigned | ○ | PK・AUTO_INCREMENT。計画の識別子 |
-| `user_id` | bigint unsigned | ○ | FK→users.id。計画者は認証利用者から設定し、送信値で変更させない |
-| `book_id` | bigint unsigned | ○ | FK→books.id。計画対象の実在書籍 |
-| `target_date` | date | ○ | 読了予定日。日付のまま保存し、タイムゾーン変換で日を前後させない |
-| `status` | varchar(20) | ○ | 採用済み3値。DBの初期値はまだ定めず、作成時の初期状態はAQ-09-05で確認する |
-| `completed_at` | timestamp | 可（NULL許可） | 完了日時。UTC・秒精度。読了時の設定・再送時の扱いはAQ-06-03で確認する |
-| `created_at` | timestamp | 可（NULL許可） | 作成日時。UTC・秒精度、Eloquent管理 |
-| `updated_at` | timestamp | 可（NULL許可） | 更新日時。UTC・秒精度、Eloquent管理 |
+| `id` | bigint unsigned | ○ | PK・AUTO_INCREMENT |
+| `user_id` | bigint unsigned | ○ | FK→users.id。認証された計画者 |
+| `book_id` | bigint unsigned | ○ | FK→books.id。ON DELETE CASCADEはAQ-09-09で確定 |
+| `target_date` | date | ○ | 期日。時差変換せず日付として保存 |
+| `status` | varchar(20) | ○ | in_progress / completed / expired。作成時にin_progressを設定 |
+| `completed_at` | timestamp | 可 | 初回読了操作の日時。UTC・秒精度 |
+| `created_at` | timestamp | 可 | 作成日時。UTC・秒精度 |
+| `updated_at` | timestamp | 可 | 更新日時。UTC・秒精度 |
 
-| 保存値 | 意味・確定した境界 | 残る確認 |
-|---|---|---|
-| `in_progress` | 未完了の進行中。target_date当日は期限内 | 新規作成の初期値、同じ本の進行中の重複、通常の期日制約はAQ-09-05〜07 |
-| `completed` | 読了操作を記録した完了状態。期限超過で失効へ戻さない | 完了取消・再編集・二重読了と完了日時はAQ-06 |
-| `expired` | 未完了で期日の翌日0時を迎えた失効状態 | 失効後の読了・延長・再開はAQ-06。業務日付とDB更新遅延はAQ-05 |
+User／BookからreadingPlans、ReadingPlanからuser／bookを関連付ける。target_dateはdate、completed_atはdatetime、statusはReadingPlanStatusへキャストする。Enumは提供Bladeが参照するcases()・value・label()・badgeClass()・Completedを満たす。表示ラベルは[screens.md](screens.md#読書計画の共通条件と経路sc-1517)、状態遷移は[behavior.md](behavior.md#応用の読書計画の状態遷移)に集約する。
 
-- 索引案はFK用のuser_id・book_idに加え、本人の状態絞り込み用 `INDEX(user_id, status)` と日次対象用 `INDEX(status, target_date)`。重なる単独索引の重複作成は避ける。具体的な索引と排他はAQ-09-18の保留事項。
-- `UNIQUE(user_id, book_id)` を確定しない。同一書籍の過去計画・再計画・進行中1件制限はAQ-09-07・08が未承認であり、単純な全履歴一意制約では両立できない。
-- User／BookからreadingPlans、ReadingPlanからuser／bookの関連を設計する。target_dateはdate、completed_atはdatetime、statusは採用3値に対応するReadingPlanStatusへのキャストを想定する。提供BladeのEnum参照は[screens.md](screens.md)で扱う。
-- `target_date + 1日` の境界から失効を判定し、失効日専用の重複列やレポート集計値を追加しない案。日次バッチは確定どおり **通知判定 → 失効更新** とする。実行時刻・追送・通知と更新の保存単位はAQ-05、期日変更履歴の保持はAQ-09-18の保留。
-- 外部キー削除動作はuser_id・book_idともCASCADEを物理案とするが、特に他人の計画を含む書籍削除はAQ-09-09の未承認事項。下記の基本テーブルのCASCADE承認から、T8の削除連動まで承認済みと読み替えない。
+物理索引の設計案はINDEX(user_id, status)、INDEX(status, target_date)とFK用book_id。user_idの削除CASCADEと、重複する単独索引を避ける構成は既存案であり、最終DDLは実装前に検証する。UNIQUE(user_id, book_id)を付けると完了・期限切れ履歴の複数保存を妨げるため採用しない。進行中だけの同時重複保証は開発側で設計する。
+
+期日変更履歴・期限切れ日専用列・集計保存列は追加しない。通知との削除単位は[behavior.md](behavior.md#通知の既読と削除)を参照する。
 
 ### T9 `notifications`（追加・Laravel標準DB通知）
 
@@ -235,11 +225,12 @@ DB::statement('CREATE UNIQUE INDEX genres_name_lower_unique ON genres ((LOWER(na
 
 | `data` の項目 | 扱い |
 |---|---|
-| `title`・`body` | 提供Bladeが表示する見出し・本文。具体文面はAQ-09-13の未承認案 |
-| `timing` | 表示分類はthree_days_before・on_due_date・three_days_afterに接続する。対象状態・通知日はAQ-05の確定事項と保留を区別する |
-| 計画ID・送信時の書名・期日 | 保存案はAQ-09-14（※仕様保留中）。送信後に内容を固定するか、書籍・計画削除後に保持するかはAQ-09-14〜16で確認する |
+| `plan_id` | 関連する計画のID。AQ-09-14・15・18の関連通知削除と接続する |
+| `book_title` | 通知対象の書名 |
+| `timing` | three_days_before / on_due_date / three_days_after |
+| `title`・`body` | 表示用見出し・本文。具体文言・期日の表記はAQ-09-13で追加確認 |
 
-UUIDのPKだけでは「同じ計画・同じ期日・同じ種別」の通知重複を防げない。重複抑止の方針・索引／保存方式はAQ-05-04・05とAQ-09-18の回答後に定める。既読の再操作と一覧順・全件保持もAQ-09-16・17の保留とし、Laravel標準の動作をそのまま承認済みの業務仕様とはしない。
+上記5項目はAQ-09-13・14で確認した。独立したtarget_date項目の追加、書名・期日変更後も本文を固定するスナップショット方針は未確定。UUIDの主キーは再実行時の業務重複を保証しない。重複対策の要否は[日次バッチ](behavior.md#応用の日次バッチ)、計画削除時の手動削除と未確定の書籍経由削除は[通知の既読と削除](behavior.md#通知の既読と削除)を参照する。
 
 ### 補助：標準の認証補助・管理データ
 
@@ -271,11 +262,24 @@ protected $casts = [
 
 - 非NULLは日付オブジェクトとして提供Bladeの `format('Y-m-d')` へ渡す。NULLはNULLのままとし、フォームの空欄・詳細の「未登録」分岐を使う。無条件の `Carbon::parse(null)` で現在日付へ変換しない。
 - APIのpublished_dateは、Resource等の出力境界で `Y-m-d` またはnullへ明示変換する。dateキャストの追加によって、既存APIを時刻付きISO日時へ変えない。ISBNも文字列またはnullを維持する。
-- 既存コードはBookにdateキャストがなく、BookResourceが出版日を無加工で返す。これらとControllerのNULL処理は後続実装の変更点であり、本書の更新を実装済みとしない。APIのPUT省略時はAQ-03-01の回答待ちを維持する。
+- 既存コードはBookにdateキャストがなく、BookResourceが出版日を無加工で返す。これらとControllerのNULL処理は後続実装の変更点であり、本書の更新を実装済みとしない。API入力ではISBN・出版日をPOST・PUTとも必須とし、省略・null・空文字を保持／消去へ対応させない（AQ-03-01）。
+
+## 評価ランキングの集計と比較
+
+2026-11-26ユーザー依頼による設計補足。Q-14・F-21・SC-11の確定要件を満たすため、実装計画の比較方式を補強する。今回の依頼は設計・検証観点の補足であり、機能実装への着手承認や検証完了を示さない。
+
+- レビューがある書籍を対象に、書籍ID・タイトル・著者・画像URLと、レビューの評価合計・件数を単一の集計SELECTで取得する。レビュー全行をPHPへ展開せず、書籍と集計値を同じ読み取り時点で揃える。表示用平均・順位の保存列、キャッシュ、期間別条件は追加しない。
+- 比較する2冊の評価合計をS_A・S_B、件数をN_A・N_Bとし、S_A×N_BとS_B×N_Aを整数として比較する。等しい場合だけ件数降順、さらに書籍ID昇順で比較する。件数は対象条件により正であり、平均の除算結果・表示値・浮動小数点数を順位比較に使わない。
+- MySQLの整数AVGには有限の小数精度があり、withAvg()の結果をそのまま順位比較へ使うと、異なる平均が同値になり得る。PHPの通常の整数乗算も桁あふれ時に浮動小数点へ変わるため使わず、整数文字列を維持して導入済みbrick/math 0.12.3のBigIntegerで交差積・件数・IDを比較する。追加インストールやcomposer.json・composer.lockの変更は行わない。既存の間接依存を直接参照するため、将来の依存更新時には同ライブラリの存在と互換性も確認する。
+- 全候補の集計結果をPHPで並べてから上位10冊を選び、キーを0から振り直して既存Bladeへ渡す。先にAVG・ID等で10冊へ絞らない。順位比較に必要な全候補を取得するため、候補書籍数Bに対して取得メモリはO(B)、並べ替えはO(B log B)を見込む。二重の総当たりSQLを避ける方式であり、大規模化時のDB内選抜の最適化は今回に含めない。
+- Bladeへ渡すreviews_countは集計件数、reviews_avg_ratingは評価合計／件数から得た表示用の値とする。BigRationalから表示用の数値へ変換し、DBの有限桁AVGを経由した二重丸めを避ける。この表示用変換を順位比較へ戻さず、小数2桁／1桁と星の表示は既存Bladeに任せる。
+- リクエストごとに再集計する。投稿・評価更新・レビュー削除・書籍削除後の再表示で順位を更新し、最後のレビューがなくなった書籍は対象から除外する。上位の除外時には11番目の候補を繰り上げる。集計障害を空ランキングや入力エラーとして扱わず、既存の安全な共通500応答へ渡す。
+
+選定根拠は[Q-14の回答要約](questions.md#回答済み決定済みの要約)、[SC-11](screens.md#その他の画面の差分)、composer.lockと導入済みvendor/brick/math/src/BigInteger.php・BigRational.php。MySQLの精度は[8.4のAVG実装](https://github.com/mysql/mysql-server/blob/8.4/sql/item_sum.cc)と[div_precision_increment](https://dev.mysql.com/doc/refman/8.4/en/server-system-variables.html#sysvar_div_precision_increment)を参照する。実環境の設定値やPHP 8.5での今回の処理の動作は、実装後の検証で確認する。
 
 ## マイ読書レポートのSQL集計
 
-根拠: AF-05・AQ-08、2026-11-28・29ユーザー指示。集計元はログイン利用者本人が投稿したreviews。各SQLの `:user_id` は認証情報からバインドし、GET・フォーム・書籍登録者のIDを集計主体として使わない。表示用の独立テーブル・平均値の保存列は追加しない。
+根拠: AF-05・AQ-08、2026-11-28・29ユーザー指示。集計元はログイン利用者本人が投稿したreviews。各SQLの `:user_id` は認証情報からバインドする。本人の全期間レビューを、表示時点の書籍・ジャンルとともに毎回再集計する（AQ-08-05・06）。集計履歴・保存列・期間指定を追加しない。変更・削除後は次回結果へ反映する。
 
 ### 基本サマリー
 
@@ -288,7 +292,7 @@ FROM reviews
 WHERE user_id = :user_id;
 ```
 
-同じ本への複数投稿は総レビュー数にすべて含め、読了冊数だけbook_idの重複を除く。読書計画のcompleted件数や本人が登録したbooksの件数へ置き換えない。book_genreとのJOINは行わず、複数ジャンルによる水増しを防ぐ。0件時のSQL結果は件数0・平均NULL。NULLを画面でどう示すかはAQ-08-04の保留であり、DB集計の平均0点へ変換しない。
+同じ本への複数投稿は総レビュー数にすべて含め、読了冊数だけbook_idの重複を除く。読書計画のcompleted件数や本人が登録したbooksの件数へ置き換えない。book_genreとのJOINは行わず、複数ジャンルによる水増しを防ぐ。0件時のSQL結果は件数0・平均NULL。画面の「-」への対応は[SC-14](screens.md#sc-14-マイ読書レポート)を参照し、SQLの未評価を平均0点として順位へ戻さない。
 
 ### 評価分布
 
@@ -316,17 +320,17 @@ JOIN (
     GROUP BY book_id
     HAVING AVG(rating) >= 4
 ) AS scored ON scored.book_id = b.id
-ORDER BY scored.average_rating DESC
+ORDER BY scored.average_rating DESC, scored.review_count DESC, b.id ASC
 LIMIT 5;
 ```
 
 本人の全レビューから書籍単位の平均を求め、集計後の平均4以上で絞る。集計前にratingが4未満のレビューを除かない。GROUP BY後にbooksの表示情報を接続することで、同じ本を重複掲載せず、MySQLのONLY_FULL_GROUP_BYにも沿う構造とする。
 
-判定・順位には未丸めのAVGを使い、星表示用に丸めた値を戻さない。同平均の順序・5件境界の採否はAQ-08-02、提供Bladeへ渡す整数の星数はAQ-08-01の保留。上記SQLは平均降順・最大5件までを定義し、未承認の件数順・ID順を確定の期待値にしない。
+判定・順位には未丸めのAVGを使い、平均降順→本人のレビュー件数降順→書籍ID昇順で最大5件を選ぶ（AQ-08-01・02）。星へ変換した値を順位へ戻さない。表示変換は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
 
 ### ジャンル別評価傾向TOP5
 
-本人のレビューを対象にジャンル別の平均・件数を求め、平均の高い順で最大5件とする。**次のSQLは、複数ジャンルの書籍を各所属ジャンルへ1件ずつ計上する案（AQ-08-03、（※仕様保留中））**。承認前にジャンルごとの配分方法を確定扱いにしない。
+本人のレビューを対象にジャンル別の平均・件数を求め、平均の高い順で最大5件とする。AQ-08-03の回答に従い、1件のレビューを各所属ジャンルへ1件ずつ計上する。
 
 ```sql
 SELECT g.id, g.name, AVG(r.rating) AS average_rating,
@@ -336,11 +340,11 @@ JOIN book_genre AS bg ON bg.book_id = r.book_id
 JOIN genres AS g ON g.id = bg.genre_id
 WHERE r.user_id = :user_id
 GROUP BY g.id, g.name
-ORDER BY average_rating DESC
+ORDER BY average_rating DESC, review_count DESC, g.id ASC
 LIMIT 5;
 ```
 
-この案の件数はレビュー投稿数であり、書籍数ではない。book_genreのUNIQUE(book_id, genre_id)を前提に、同じレビューを同一ジャンルへ二重に数えない。複数ジャンル間では同じレビューをそれぞれ数えるため、ジャンル別件数の合計は総レビュー数を超え得る。書籍平均を再平均する方式へ変更しない。同点順はAQ-08-02、0件の表示はAQ-08-04で確認する。
+件数はレビュー投稿数であり、書籍数ではない。book_genreのUNIQUE(book_id, genre_id)を前提に、同じレビューを同一ジャンルへ二重に数えない。複数ジャンル間では同じレビューをそれぞれ数えるため、ジャンル別件数の合計は総レビュー数を超え得る。書籍平均を再平均する方式へ変更しない。同点はレビュー件数降順→ジャンルID昇順（AQ-08-02）。0件表示は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
 
 SQLの列名は集計用とし、[SC-14のレポート画面](screens.md#sc-14-マイ読書レポート)の `$stats` 内の `summary`・`rating_distribution`・`top_rated_books`・`genre_ratings` へ対応付ける。評価分布は値を1〜5の順に並べた0始まりのCollection、高評価書籍の `rating` は表示用の整数、ジャンルの `count` はreview_countから対応させる。SELECTのAVGと画面の星数を同じ意味の列として使わない。SQL例は設計であり、今回DBで実行・検証した結果ではない。
 
@@ -356,6 +360,7 @@ SQLの列名は集計用とし、[SC-14のレポート画面](screens.md#sc-14-�
 | `favorites.book_id` | `books.id` | CASCADE | S12 行45、Q-20 |
 | `book_genre.book_id` | `books.id` | CASCADE | S12 行51、Q-20 |
 | `review_likes.review_id` | `reviews.id` | CASCADE | S12 行59、Q-11・20 |
+| `reading_plans.book_id` | `books.id` | CASCADE | AQ-09-09。所有者が別の計画も含む |
 | `book_genre.genre_id` | `genres.id` | **RESTRICT** | S12 行52、Q-12・21 |
 
 **確定した採用理由：** Q-20の物理削除・関連行削除に合い、アプリのコード量と参照・保守負担を抑えられるためCASCADEを使う。書籍削除はレビュー→いいねまで連鎖し、お気に入り・ジャンル中間行も消す。ジャンル本体・ユーザーは残す。レビュー単独削除はそのいいねだけを消す。
@@ -421,13 +426,13 @@ C=作成、R=参照・存在／一意性検証・本人判定・集計・応答�
 | AF-01 検索・並び替え | R | R | R（平均評価） | — | — |
 | AF-02 任意項目の登録・編集 | RC／RU | 既存F-06・07・09を維持 | — | — | — |
 | AF-03 ISBN情報取得 | —（取得のみで保存しない） | — | — | — | — |
-| AF-04 認証書き込みAPI | RC／RU／RD | 既存の保存・解除 | 応答用R・書籍削除のD連 | 削除連動はAQ-09-09 | — |
+| AF-04 認証書き込みAPI | RC／RU／RD | 既存の保存・解除 | 応答用R・書籍削除のD連 | 書籍削除のD連 | 書籍経由の削除は追加確認 |
 | AF-05 本人の読書レポート | R | R | R（本人の集計元） | — | — |
-| AF-06 計画一覧・作成・編集・読了・削除 | R | — | — | RCUD（状態別許可は保留） | 削除連動はAQ-09-15 |
-| AF-07 日次通知・失効 | R（通知用書名） | — | — | RU | C（通知判定後に失効更新） |
+| AF-06 計画一覧・作成・編集・読了・削除 | R | — | — | RCUD（許可はpermissions-api.md） | 計画明示削除のD |
+| AF-07 日次通知・期限切れ更新 | R（通知用書名） | — | — | RU | C（順序はbehavior.md） |
 | AF-08 通知一覧・未読件数・既読 | — | — | — | — | RU |
 
-AF-04の書籍削除に伴う既存の連鎖は基本の承認を維持し、T8の削除はAQの回答後に確定する。AF-07は通知判定→失効更新の順序を維持し、通知保存と更新の一括性・再実行時の重複防止はAQ-05の保留として残す。
+書籍削除による計画CASCADEは確定済み。書籍経由の通知削除は追加確認、計画明示削除の通知はbehavior.mdの保存単位に従う。日次処理の順序・部分失敗・再実行は[behavior.md](behavior.md#応用の日次バッチ)だけで定義する。
 
 ## 埋まらなかった箇所
 
@@ -435,20 +440,9 @@ AF-04の書籍削除に伴う既存の連鎖は基本の承認を維持し、T8�
 
 books.isbn・published_date・description・image_urlのNULL許容は上記の物理定義に従う。APIの省略・null・空文字の扱いは[入力定義](permissions-api.md#入力定義)、Webの空欄は[入力チェック](screens.md#入力チェックとエラーメッセージ)を参照する。Issue #1では物理定義を検証する。
 
-API更新の登録者変更（Q-18）、JSON詳細・検索とページ（Q-22）、保存競合・障害（Q-23）は2026-11-22確認のQA回答をpermissions-api.md・behavior.mdへ反映した。これは基本段階の反映記録であり、応用では本書のNULL許容・追加2表・キャストを優先する。APIの所有者変更はAF-04の認証利用者強制へ置き換える。Q-19の基本機能の文言は2026-11-28のユーザー指示で正式採用・回答済みとし、応用AQの新規文言・未決事項は保留を維持する。
+API更新の登録者変更（Q-18）、JSON詳細・検索とページ（Q-22）、保存競合・障害（Q-23）は2026-11-22確認のQA回答をpermissions-api.md・behavior.mdへ反映した。これは基本段階の反映記録であり、応用では本書のNULL許容・追加2表・キャストを優先する。APIの所有者変更はAF-04の認証利用者強制へ置き換える。Q-19の基本文言の採用履歴と応用AQの現在の回答状態はquestions.mdを参照する。
 
 
-### 応用の残る確認と反映範囲（2026-11-29）
+### 応用の残る確認と反映範囲（2026-12-05）
 
-応用設計への反映は、基本段階の「物理追加不要」「7表44列のみ」「出版日の文字列受け渡し」を応用へ適用するものではない。追加Migrationやデータ移行は実施せず、NULL許容への移行でも既存値・UNIQUEを保持し、破棄・再作成を前提にしない。
-
-| 事項 | 状態・確認先 |
-|---|---|
-| booksのNULL許容・Bookのdateキャスト・計画の保存状態3値・標準通知表 | 今回のユーザー指定とAFの確定事項を反映。questions.md側の旧状態候補の記録より2026-11-29の指定を優先する |
-| APIの任意項目省略・認証応答・トークン運用 | auth:sanctum・401／403・所有者強制はpermissions-api.mdへ反映済み。PUT省略の扱い・JSON本文・トークン運用はAQ-03・04の回答後に確定 |
-| 業務日付・日次実行・追送・通知の重複防止と保存単位 | 二段階の実行順序と保留付きの詳細案はbehavior.mdへ反映済み。AQ-05の回答後に未決部分を確定 |
-| 初期状態・完了／失効後の操作・期日・進行中重複・再計画 | 状態3値以外はAQ-06・09の保留を維持 |
-| 外部キーの削除動作・通知内容の固定・削除後の保持・索引と排他 | AQ-09-09・14〜18。特に他人の計画の削除を独断で確定しない |
-| レポートの星の丸め・同点順・複数ジャンルへの配分・0件表示 | AQ-08。確定済みのCOUNT DISTINCT・本人のAVG GROUP BYは再質問しない |
-
-Q-19の基本機能の正式採用は維持し、新規AQ文言へ承認を広げない。応用の確定事項と未承認案は設計6文書とdocs/design/README.mdへ反映済み。未回答AQの確定後の詳細反映、応用のAC・Tの具体化、実装・自動テスト・手動確認は別作業とする。
+業務決定と開発側の物理設計案を区別する。既存値・UNIQUEを維持し、NULL許容への移行でもデータの破棄・再作成を前提にしない。残る物理・保存方針は[questions.mdの残件](questions.md#未確定事項の確認先一覧)を参照する。今回の変更は文書のみで、DBや過去の検証結果を変更しない。
