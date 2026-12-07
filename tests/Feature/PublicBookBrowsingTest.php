@@ -62,7 +62,7 @@ class PublicBookBrowsingTest extends TestCase
             $links = $xpath->query('//a[contains(@class,"cursor-pointer")]/@href');
             $this->assertSame(array_map(fn ($id) => route('books.show', $id), $ids),
                 array_map(fn ($node) => $node->nodeValue, iterator_to_array($links)));
-            $this->assertSame($count === 0, str_contains($response->getContent(), '書籍が登録されていません。'));
+            $this->assertSame($count === 0, str_contains($response->getContent(), '書籍が見つかりませんでした。'));
             $response->assertSee('href="'.route('books.create').'"', false);
             if ($count > 10) {
                 $this->assertGreaterThan(0, $xpath->query('//a[contains(@href,"?page='.($index === 0 ? 2 : 1).'")]')->length);
@@ -127,8 +127,8 @@ class PublicBookBrowsingTest extends TestCase
         $this->assertStringNotContainsString('(0.0)', $unratedCard->textContent);
     }
 
-    /** AC-4-02 / T-4-6・12：全書籍情報とYYYY-MM-DD文字列を既存Bladeへ渡す。 */
-    public function test_t_4_6_12_detail_shows_information_and_string_publication_date(): void
+    /** AC-4-02 / T-4-6・12：全書籍情報と日付オブジェクトのYYYY-MM-DD表示を既存Bladeで確認する。 */
+    public function test_t_4_6_12_detail_shows_information_and_formatted_publication_date(): void
     {
         $book = Book::factory()->create(['title' => '公開詳細の書籍', 'author' => '詳細の著者', 'published_date' => '2024-02-29', 'image_url' => 'https://example.com/detail.jpg', 'description' => '詳細の説明文']);
         $genres = Genre::factory()->count(2)->create();
@@ -137,7 +137,7 @@ class PublicBookBrowsingTest extends TestCase
         foreach ([$book->title, $book->author, $book->isbn, '2024-02-29', $book->description, ...$genres->pluck('name')->all()] as $text) {
             $response->assertSee($text);
         }
-        $this->assertSame('2024-02-29', $response['book']->published_date);
+        $this->assertSame('2024-02-29', $response['book']->published_date->format('Y-m-d'));
         $xpath = $this->createDomXPath($response);
         $image = $xpath->query('//img[@src="https://example.com/detail.jpg"]')->item(0);
         $this->assertNotNull($image);

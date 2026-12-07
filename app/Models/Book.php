@@ -19,6 +19,8 @@ class Book extends Model
 {
     use HasFactory;
 
+    protected $casts = ['published_date' => 'date'];
+
     protected $dateFormat = 'Y-m-d H:i:s';
 
     protected $fillable = ['user_id', 'title', 'author', 'isbn', 'published_date', 'image_url', 'description'];

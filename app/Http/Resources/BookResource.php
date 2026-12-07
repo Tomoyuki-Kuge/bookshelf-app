@@ -17,7 +17,7 @@ class BookResource extends JsonResource
             'title' => $this->title,
             'author' => $this->author,
             'isbn' => $this->isbn,
-            'published_date' => $this->published_date,
+            'published_date' => $this->published_date?->format('Y-m-d'),
             'description' => $this->description,
             'image_url' => $this->image_url,
             'genres' => $this->genres->map(fn ($genre) => ['id' => (int) $genre->id, 'name' => $genre->name])->values(),

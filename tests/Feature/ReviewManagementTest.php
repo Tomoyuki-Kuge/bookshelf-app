@@ -185,8 +185,11 @@ class ReviewManagementTest extends TestCase
         $bookOwner->likedReviews()->attach($review);
         $requests = [['POST', '/books/'.$book->id.'/reviews'], ['GET', '/reviews/'.$review->id.'/edit'], ['PUT', '/reviews/'.$review->id], ['DELETE', '/reviews/'.$review->id]];
         $before = $this->snapshot();
-        foreach ($requests as [$method, $url]) {
-            $this->call($method, $url, [])->assertRedirect(route('login'));
+        foreach ([[], ['rating' => 5, 'comment' => '有効なゲスト入力', 'user_id' => $owner->id, 'book_id' => $book->id]] as $input) {
+            foreach ($requests as [$method, $url]) {
+                $this->call($method, $url, $input)->assertRedirect(route('login'));
+                $this->assertSame($before, $this->snapshot());
+            }
         }
         foreach ([$bookOwner, $stranger] as $attacker) {
             $this->actingAs($attacker);
@@ -205,6 +208,7 @@ class ReviewManagementTest extends TestCase
                 $this->call($method, '/reviews/'.$id.$suffix, [])->assertNotFound();
                 $this->app['auth']->forgetGuards();
                 $this->call($method, '/reviews/'.$id.$suffix, [])->assertRedirect(route('login'));
+                $this->assertSame($before, $this->snapshot());
                 $this->actingAs($owner);
             }
         }

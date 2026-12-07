@@ -93,7 +93,8 @@ class CommonDataFoundationTest extends TestCase
         $owner->favoriteBooks()->attach($book);
         $owner->likedReviews()->attach($review);
 
-        return [$owner, $book, $genre, $review];
+        // DBから取得した保存値を削除前の比較元にする。
+        return [$owner, $book->refresh(), $genre, $review];
     }
 
     /**
@@ -386,8 +387,8 @@ class CommonDataFoundationTest extends TestCase
     private function assertGraphRemains(User $user, Book $book, Genre $genre, Review $review): void
     {
         foreach ([$user, $book, $genre, $review] as $model) {
-            $before = $model->getAttributes();
-            $after = $model->fresh()->getAttributes();
+            $before = $model->getRawOriginal();
+            $after = $model->fresh()->getRawOriginal();
             ksort($before);
             ksort($after);
             $this->assertSame($before, $after);
@@ -404,7 +405,7 @@ class CommonDataFoundationTest extends TestCase
     {
         $book = Book::factory()->create(['isbn' => '0123456789012', 'published_date' => '2026-01-02']);
         $this->assertSame('0123456789012', $book->fresh()->isbn);
-        $this->assertSame('2026-01-02', $book->fresh()->published_date);
+        $this->assertSame('2026-01-02', $book->fresh()->getRawOriginal('published_date'));
         $this->assertNull($book->fresh()->description);
         $this->assertNull($book->fresh()->image_url);
         $this->assertSame(0, $book->genres()->count());
