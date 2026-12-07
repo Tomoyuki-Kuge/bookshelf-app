@@ -98,7 +98,7 @@ class SeederTest extends TestCase
         }
         foreach (self::BOOKS as $index => [$title, $author, $isbn, $date, $genres, $description]) {
             $book = $books[$index + 1];
-            $this->assertSame([$title, $author, $isbn, $date, $description, $users['A']->id, 'https://placehold.co/200x300/e2e8f0/475569?text='.($index + 1)], [$book->title, $book->author, $book->isbn, $book->published_date, $book->description, $book->user_id, $book->image_url]);
+            $this->assertSame([$title, $author, $isbn, $date, $description, $users['A']->id, 'https://placehold.co/200x300/e2e8f0/475569?text='.($index + 1)], [$book->title, $book->author, $book->isbn, $book->getRawOriginal('published_date'), $book->description, $book->user_id, $book->image_url]);
             $this->assertEqualsCanonicalizing($genres, $book->genres()->pluck('name')->all());
         }
         $this->assertSame([4, 2, 3, 3, 3, 3, 3, 3, 3, 3, 2], array_values(array_map(fn ($book) => $book->reviews()->count(), $books)));

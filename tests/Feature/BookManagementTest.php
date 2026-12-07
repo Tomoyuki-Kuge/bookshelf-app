@@ -67,7 +67,7 @@ class BookManagementTest extends TestCase
         foreach (['title', 'author', 'isbn', 'published_date', 'description', 'image_url'] as $field) {
             $expected[$field] = ($input[$field] ?? '') === '' ? null : $input[$field];
         }
-        $this->assertSame($expected, $book->only(array_keys($expected)));
+        $this->assertSame($expected, array_replace($book->only(array_keys($expected)), ['published_date' => $book->getRawOriginal('published_date')]));
         $ids = $input['genres'];
         sort($ids);
         $this->assertSame($ids, $book->genres()->orderBy('genres.id')->pluck('genres.id')->all());
@@ -131,7 +131,7 @@ class BookManagementTest extends TestCase
         }
         $this->get(route('books.show', $book))->assertSee('更新済み2')->assertSee('書籍情報を更新しました。');
         $this->put(route('books.update', $book), array_replace($input, ['published_date' => '2026-1-2']))->assertRedirect(route('books.show', $book));
-        $this->assertSame('2026-01-02', $book->fresh()->published_date);
+        $this->assertSame('2026-01-02', $book->fresh()->getRawOriginal('published_date'));
     }
 
     /** T-6-4・5：認証、対象解決、本人認可を入力検証より先に行う。 */
@@ -141,8 +141,11 @@ class BookManagementTest extends TestCase
         $book = Book::factory()->for($owner)->create();
         $input = $this->input();
         $before = $this->snapshot();
-        foreach ([['GET', '/books/create'], ['POST', '/books'], ['GET', '/books/'.$book->id.'/edit'], ['PUT', '/books/'.$book->id], ['DELETE', '/books/'.$book->id], ['PUT', '/books/999999999']] as [$method, $url]) {
-            $this->call($method, $url, [])->assertRedirect(route('login'));
+        foreach ([[], $input] as $data) {
+            foreach ([['GET', '/books/create'], ['POST', '/books'], ['GET', '/books/'.$book->id.'/edit'], ['PUT', '/books/'.$book->id], ['DELETE', '/books/'.$book->id], ['PUT', '/books/999999999']] as [$method, $url]) {
+                $this->call($method, $url, $data)->assertRedirect(route('login'));
+                $this->assertSame($before, $this->snapshot());
+            }
         }
         $this->actingAs(User::factory()->create());
         $before = $this->snapshot();
@@ -157,6 +160,7 @@ class BookManagementTest extends TestCase
                 $this->call($method, '/books/'.$id.$suffix, $input)->assertNotFound();
                 $this->app['auth']->forgetGuards();
                 $this->call($method, '/books/'.$id.$suffix, $input)->assertRedirect(route('login'));
+                $this->assertSame($before, $this->snapshot());
                 $this->actingAs($owner);
             }
         }

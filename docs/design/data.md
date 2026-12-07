@@ -252,7 +252,7 @@ S11 DR08・S12 行63には認証補助・標準管理データの概略のみが
 
 ### モデルキャストとBladeへの受け渡し
 
-Bookの設計は `published_date => date` とする（2026-11-29ユーザー指示）。既存のfillable・関連は維持し、既存castsがあれば統合する。以下は設計を示す記述であり、今回はModelを変更しない。
+Bookの設計は `published_date => date` とする（2026-11-29ユーザー指示）。既存のfillable・関連は維持し、既存castsがあれば統合する。以下はキャストの設計例。Issue #30でModel・Resourceへ反映し、[検証結果](../../uat-shots/issue-30/README.md)を記録した。
 
 ```php
 protected $casts = [
@@ -262,7 +262,7 @@ protected $casts = [
 
 - 非NULLは日付オブジェクトとして提供Bladeの `format('Y-m-d')` へ渡す。NULLはNULLのままとし、フォームの空欄・詳細の「未登録」分岐を使う。無条件の `Carbon::parse(null)` で現在日付へ変換しない。
 - APIのpublished_dateは、Resource等の出力境界で `Y-m-d` またはnullへ明示変換する。dateキャストの追加によって、既存APIを時刻付きISO日時へ変えない。ISBNも文字列またはnullを維持する。
-- 既存コードはBookにdateキャストがなく、BookResourceが出版日を無加工で返す。これらとControllerのNULL処理は後続実装の変更点であり、本書の更新を実装済みとしない。API入力ではISBN・出版日をPOST・PUTとも必須とし、省略・null・空文字を保持／消去へ対応させない（AQ-03-01）。
+- Issue #30でBookのdateキャストとBookResourceの日付整形を実装。DBのNULL許容とWebの空欄保存はIssue #32で扱い、モデル単体のNULL確認をDB・入力の任意化完了としない。API入力ではISBN・出版日をPOST・PUTとも必須とし、省略・null・空文字を保持／消去へ対応させない（AQ-03-01）。
 
 ## 評価ランキングの集計と比較
 

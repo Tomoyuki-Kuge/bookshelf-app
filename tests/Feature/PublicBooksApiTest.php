@@ -78,7 +78,7 @@ class PublicBooksApiTest extends TestCase
             $value = $input[$field] ?? null;
             $expected[$field] = $value === '' ? null : $value;
         }
-        $this->assertSame($expected, $book->only(array_keys($expected)));
+        $this->assertSame($expected, array_replace($book->only(array_keys($expected)), ['published_date' => $book->getRawOriginal('published_date')]));
         $genres = $input['genres'];
         sort($genres);
         $this->assertSame($genres, $book->genres()->orderBy('genres.id')->pluck('genres.id')->all());
@@ -99,7 +99,7 @@ class PublicBooksApiTest extends TestCase
         $this->assertSavedInput($id, $input);
         $saved = Book::findOrFail($id);
         foreach (array_diff_key($input, ['genres' => true]) as $key => $value) {
-            $this->assertSame($value, $saved->$key);
+            $this->assertSame($value, $saved->getRawOriginal($key));
         }
         $author = User::factory()->create(['name' => '公開投稿者', 'email' => 'secret@example.com']);
         $expectedReviews = [];

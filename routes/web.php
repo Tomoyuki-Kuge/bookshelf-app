@@ -58,3 +58,10 @@ Route::post('/reviews/{review}/like', ReviewLikeController::class)->middleware([
 Route::post('/books/{book}/favorites', [FavoriteController::class, 'toggle'])->middleware(['auth'])->name('favorites.toggle');
 Route::get('/favorites', [FavoriteController::class, 'index'])->middleware(['auth'])->name('favorites.index');
 Route::get('/ranking', [RankingController::class, 'index'])->name('ranking.index');
+
+// 後続Issueで実機能へ置き換えるまで、認証済み利用者へ標準503を返す。
+Route::middleware('auth')->group(function () {
+    Route::get('/reports', fn () => abort(503))->name('reports.index');
+    Route::get('/reading-plans', fn () => abort(503))->name('reading-plans.index');
+    Route::get('/notifications', fn () => abort(503))->name('notifications.index');
+});
