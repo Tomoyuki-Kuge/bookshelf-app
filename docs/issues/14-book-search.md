@@ -2,58 +2,103 @@
 
 公開の書籍一覧で検索・ジャンル絞り込み・並び替えを組み合わせ、ページ移動とURL再読込でも条件を保持できるようにする。
 
-- 応用の着手順: 2 / 9（実装単位14。基本1〜12は履歴として保持）
-- 対象: AF-01、SC-01
-- 現状（2026-11-29のローカル確認）: Web一覧は登録日時降順・同日時ID降順の10件取得のみ。APIの検索処理はあるが、Webの入力名・未回答条件へ無条件には転用できない。
-- 実装の前提: [#30](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30)（応用1／実装単位13）
-- 確認時期・データ準備: 同値順の確認は回答後に行い、確定した主順序の確認には同値がない固定データを使う。APIの検索回帰も分けて確認する。
-- 設計: [features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)、[screens.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/screens.md)、[permissions-api.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/permissions-api.md)、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)、[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)
+- 応用の着手順: 2 / 9（実装単位14）
+- 対象: AF-01、SC-01、AC-14-01〜04、T-14-01〜05
+- 前提: [#30](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30)（完了済み）
+- 実装前の現状（2026-12-10の確認）: WebのBookController@indexは登録日時／ID降順・10件取得のみだった。今回、既存フォームへ検索・ジャンル選択肢・並び替え・ページ条件保持を接続した。
+- 作業ブランチ: `issue-31-book-search`。main・origin/mainが`8d539389ef2d0c0000e692cc432b3de5a166021d`で一致することを確認して作成した。
 
-2026-11-29のユーザー承認による9件のIssue登録。未回答AQの推奨案を採用したものではなく、実装・検証の完了も示さない。新規AC／Tはローカルのacceptance.md・test_case.mdへ追記した原文で、文書差分は本登録時点で未コミット・未push。本文に下記の確認項目を収録する。
+2026-12-10のユーザー追加決定と、設計の同期・補足および本Issue更新の依頼を反映した。追加仕様3点は採用済み。その後、ユーザーが実装計画への着手と入力境界の補足案3点も承認した。同日、実装・全自動テスト・画面UATを完了した。検証記録は`uat-shots/issue-31/README.md`（ローカル、未push）。今回の設計変更はローカルで未コミット・未pushのため、下記mainへのリンク先には今回の補足がまだ反映されていない。
+
+設計の正本: [features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)、[screens.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/screens.md)、[permissions-api.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/permissions-api.md)、[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)、[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)。
 
 ## 受け入れ条件（AC）
 
-[acceptance.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/acceptance.md)の実装単位14へ追加した原文。すべて未確認とし、未回答条件と後続依存は下記の確認事項・検証へ分ける。
+ローカルのacceptance.md・単位14の原文。2026-12-10にPC／モバイルで4件を確認した。
 
-- [ ] AC-14-01: タイトルまたは著者の検索語とジャンルを指定すると、両方の条件を満たす書籍だけが1ページ最大10冊で表示される。
-- [ ] AC-14-02: 並び順を切り替えると、newestは登録日時降順、oldestは登録日時昇順、titleはタイトル昇順、ratingは平均評価降順で未評価を末尾にした一覧になる。
-- [ ] AC-14-03: 検索結果の次ページへ移動して再読込すると、keyword・genre・sortの入力状態と絞り込まれた対象が保持される。
-- [ ] AC-14-04: 検索条件を変更して検索すると1ページ目から表示され、リセットすると検索・ジャンル・並び替え条件が解除される。
+- [x] AC-14-01: タイトルまたは著者の検索語とジャンルを指定すると、両方の条件を満たす書籍だけが1ページ最大10冊で表示される。
+- [x] AC-14-02: 並び順を切り替えると、newestは登録日時降順、oldestは登録日時昇順、titleはタイトル昇順、ratingは平均評価降順で未評価を末尾にした一覧になる。
+- [x] AC-14-03: 検索結果の次ページへ移動して再読込すると、keyword・genre・sortの入力状態と絞り込まれた対象が保持される。
+- [x] AC-14-04: 検索条件を変更して検索すると1ページ目から表示され、リセットすると検索・ジャンル・並び替え条件が解除される。
 
-確認時期: 同値順の確認は回答後に行い、確定した主順序の確認には同値がない固定データを使う。APIの検索回帰も分けて確認する。
+同値順を含む4ソート、11件以上の一致対象・除外対象を混在させた固定データで各ページを比較する。PC／モバイルの画面確認は、自動テストと分けて報告する。
 
 ## スコープの切り分け
 
-### 今回の実装範囲
+### 今回の実装範囲・採用済みの追加仕様
 
-- 対象は既存GET /（books.index）。keywordはタイトルOR著者の部分一致、genreはジャンルID、sortはnewest・oldest・title・rating、pageは移動先ページとして扱う。
-- 検索とジャンル条件をページ分割前に適用し、10件／ページを維持する。newestは既定の登録日時降順・同日時ID降順、oldestは登録日時昇順、titleはタイトル昇順、ratingは平均評価降順で未評価を末尾にする。
-- GET条件を入力欄・選択状態・ページリンクへ引き継ぐ。条件変更時は1ページ目、リセットは条件なしとし、URL再読込で同じ条件を復元する。
-- Webのgenreと既存APIのgenre_idを区別する。検索語の比較・上限、異常値・同値順はAQ回答後に設計へ反映して実装する。
+- GET `/`（books.index）でタイトルOR著者の部分一致を括り、ジャンル条件とAND結合してから並び替え・10件単位のページ分割を行う。WebのgenreとAPIのgenre_idを区別する。
+- newestは登録日時降順→ID降順、oldestは登録日時昇順→ID昇順、titleはタイトル昇順→同値ID降順。ratingは正確な平均評価降順→同平均ID降順、未評価は末尾・未評価同士もID降順。ratingにレビュー件数順を挟まない。
+- 検索語に文字数上限を追加せず、前後空白を保持し、複数語に分割しない。英字大小を区別せず、全半角を区別し、%・_を通常文字として検索する。空白だけ・文字列0も検索語として扱う。
+- keyword・genre・sortが配列などの不正型ならLaravel標準400、不存在ジャンルIDは条件を外さず0件、許可外の文字列sortはnewest、不正pageは1。有効な正整数の最終ページ超過は要求ページを維持して0件とする。
+- 条件変更時はpageなしの1ページ目、リセットはクエリなしの一覧へ移動する。有効なkeyword・genre・sortをフォームとページリンクへ引き継ぎ、未知のクエリを転記しない。sort補正を描画時のRequestにも反映し、URL正規化リダイレクトやセッション状態は追加しない。
+
+これらはQA原文で未指定とされた部分への今回のユーザー追加決定であり、APIの255文字上限・page検証をWebへ自動転用したものではない。
+
+### 仕様書・設計書との照合
+
+- 元シート7のGET /booksに対し、現設計は完成済みBladeに合わせGET /を採用済み。GET /booksは追加しない。
+- 元仕様書・QAのlatestに対し、AQ-01の既存承認に従いnewestを維持する。latestの互換受理は追加しない。
+- 設計書に残っていた比較・異常応答・同値順の未指定記述を追加決定へ同期した。入力境界も同日追認済みで、詳細はSC-01へ反映した。
+
+### 実装方式・順序
+
+1. 設計の正本・AC／T・本文控えを先に同期する。入力境界と実装計画の承認を確認し、実装担当へ引き継ぐ。
+2. Web専用FormRequestでGET条件だけを扱い、描画前の型判定・補正を行う。一覧GETのkeyword・genre・sort・pageだけTrimStringsの対象から外し、空白保持と厳密な数字列・sort判定を維持する。API等の既存動作は変えない。
+3. Eloquentの括ったOR条件・whereHas・バインド値によるLIKEを使う。比較は小文字化・utf8mb4_bin・明示ESCAPEで実現し、列・方向は許可済みsortの固定対応とする。titleの比較は既存の列の照合順序を維持する。
+4. ratingだけは集計した合計／件数と導入済みbrick/mathで正確に比較する専用処理を使う。全候補の比較後にページを切り出してLengthAwarePaginatorへ渡し、表示するgenresを一括取得する。既存RankingOrderの件数順・ID順を流用しない。取得メモリO(B)、比較O(B log B)。新しい依存・保存列・Migration・キャッシュは追加しない。
+5. 関連テスト、変更PHP限定Pint、最終全自動テストを確認し、親がAC4件の画面UATを行う。計画は会話で管理し、新しい計画書は作らない。
 
 ### 対象外・維持する既存動作
 
-- APIの検索契約や既定20件を変更しない。latestの互換受理や複数語分割などの追加仕様を独断で導入しない。
-- 完成済みBladeとdocs/reference/の控えを変更しない。応用で変更を指定していない基本契約を維持する。
+- Blade、docs/reference/の控え、保護対象.envは変更しない。
+- APIの検索・既定20件・入力／比較契約、既存ランキングの同点順を変更しない。
+- ISBN補完・Web任意化・Sanctum・レポート・読書計画・通知本体・Seeder・バッチは後続Issueへ分ける。
+- コミット・push・PR・Issueのクローズは今回の文書同期に含めない。
 
-### 検証
+## 検証
 
-対応する[test_case.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)のT原文を以下に収録する。API書き込み・内部制約・競合は手動ブラウザACと区別する。
+ローカルtest_case.md・単位14の原文。T-14-01〜05を新規テストで検証した。初回の全自動テストは400 tests / 10,406 assertions、45.540秒、終了0。テスト内容レビュー後の補強・変更テスト限定Pint後の最終結果は401 tests / 10,798 assertions、45.726秒、終了0。変更PHP7ファイルのPintとgit diff --checkも成功した。
 
 | ID | 何を確かめるか | 区分 | 元になった設計書 |
 |---|---|---|---|
-| T-14-01 | タイトルOR著者を括ってジャンル条件とAND結合し、絞り込みをページ分割前に適用する。 | 正常系 | AF-01 |
-| T-14-02 | 4種類の並び替え・既定newest・newest同日時ID降順とrating未評価末尾を確認する。その他の同値順はAQ-09-02回答後に確定する（※仕様保留中）。 | 境界値 | AF-01・AQ-09-02 |
-| T-14-03 | GET値のフォーム復元・ページリンクへの引き継ぎ、条件変更時のpage除去、リセットと再読込を確認する。 | 正常系 | AQ-01・02 |
-| T-14-04 | 検索語の上限・空白・英字大小・全半角・%／_の比較をAQ-09-01回答後に検証する（※仕様保留中）。 | 境界値 | AQ-09-01 |
-| T-14-05 | 不正型・不存在genre・許可外sort・不正page・範囲外ページの応答をAQ-09-02回答後に確定する（※仕様保留中）。 | 異常系 | AQ-09-02 |
+| T-14-01 | タイトルOR著者とジャンルをANDで組み合わせ、ページ分割前に絞り込む。 | 正常系 | screens.md |
+| T-14-02 | newest既定・登録日時／ID降順、oldest同日時ID昇順、title同値ID降順、ratingの正確な平均順・同平均ID降順・未評価末尾と未評価同士ID降順を確認する。表示値が同じでも真の平均が異なるデータ、ページ境界、レビュー変更後の再取得を含む。 | 境界値 | screens.md・data.md |
+| T-14-03 | GET値のフォーム復元・ページリンク引継ぎ、条件変更時のpage除去、リセット・再読込を確認する。 | 正常系 | screens.md |
+| T-14-04 | 2026-12-10採用の上限追加なし・前後空白保持・語分割なし・英字大小同一・全半角区別・%／_通常文字を確認する。256文字以上、空白だけ、文字列0、エスケープ文字を含む検索とAPI既存比較の回帰を分ける。 | 境界値 | screens.md・questions.md |
+| T-14-05 | 採用済みの不正型400・不存在genreは0件・不正sortはnewest・不正pageは1・正の範囲外pageは要求値維持の0件を確認する。sort補正後のフォーム／リンク整合、他の有効条件保持、DB保存値不変も確認。空値、genreのASCII数字列・先頭ゼロ・1〜18446744073709551615と境界外400、pageのASCII数字列・先頭ゼロ・1〜PHP_INT_MAXと境界外1を検証する。 | 異常系 | screens.md・questions.md |
 
-- 各単位で自動テストと確認できる手動ACを実施し、未実施・後続依存・仕様保留を分けて報告する。応用9で全体の接続・既存＋応用全テスト・カバレッジ80%以上の目標を横断確認する。
-- PHP 8.5／Laravel 10／MySQL 8.4の指定環境とtesting DBを使い、保護対象.envを子プロセスからも読まない。既存データ破棄コマンドを前提にしない。
-- 本Issue登録ではアプリの実装・自動テスト・手動UAT・DB操作は実施していない。基本段階の過去結果を応用の確認済みへ転用しない。
+PHP 8.5／Laravel 10／MySQL 8.4を使う。共有testing DBの過去のfixture干渉を踏まえ、専用MySQLのtestingへ隔離し、開発DBを初期化しない。APP_ENV=testing・専用設定キャッシュ・明示DB接続先を子プロセスにも継承し、SailやComposeも含め保護対象.envを読み込ませない。基本段階・Issue #30の過去結果を本Issueの合格へ転用しない。応用全体のカバレッジ80%以上の横断確認は単位21で行う。
 
-## 未決事項・確認事項
+## 入力境界の追加承認（2026-12-10）
 
-AQ-09-01・02（※仕様保留中）：Web検索語の上限・比較方法、不正条件・ページの扱い、oldest／title／ratingの同値順と新規文言。newest・GET保持・10件単位は確定済み。
+ユーザーが補足案3点をすべて採用した。
 
-回答状態の正本は[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)。着手前に関係する未回答部分を整理し、回答後に担当設計・AC／Tを更新する。未承認の案を実装・テスト期待値へ固定せず、確定済み範囲まで保留へ戻さない。
+- 未指定・空文字はkeyword／genreが条件なし、sortがnewest、pageが1ページ目。
+- genreは先頭ゼロを許すASCII数字列で、1〜18446744073709551615（DBの符号なしBIGINT範囲）を有効とする。範囲内で不存在なら0件、それ以外は400。genreの空値は条件なしとする。
+- pageは先頭ゼロを許すASCII数字列で、1〜PHP_INT_MAXを有効とする。それ以外は1ページ目。有効な最終ページ超過は要求ページを維持して0件とし、offset計算前に件数で判定する。
+
+既に採用済みの空白保持・不正型の応答・同値順は維持する。アプリ実装計画も承認済み。AC4件は画面確認済み。カバレッジ測定・コミット・push・PR作成・Issueクローズは未実施。
+
+## 検証結果と後片付け（2026-12-10）
+
+- PC1440×1000・モバイル390×844でAC4件を確認。18冊中14冊が一致し10冊／4冊でページ移動、4ソート、再読込時のフォーム復元、条件変更時のpage除去、リセットを確認した。認証済み利用者でも同じ検索対象を確認した。
+- 最初の全件実行は旧テストのページリンクXPathがクエリ順に依存して1件失敗。実対象・件数は正常で、テスト修正・Pint後の最終400件はすべて成功した。
+- 専用MySQLのtestingと別UATサーバーを使い、共有DB・開発DB・既存サービスは変更していない。UATデータの限定削除後、業務7表・notificationsの全保存値が開始時と一致した。
+- 一時コンテナ2台を停止・自動削除し、一時DB・storage・セッションを除去した。
+- 証拠15画像・AC別の判定・詳細・未実施範囲はローカル`uat-shots/issue-31/README.md`。今回の差分は未コミット・未pushであり、GitHub上のmainには未反映。
+
+## テスト内容レビュー後の補強（2026-12-10）
+
+ユーザー承認によりBookSearchTest.phpを補強した。アプリ本体・Blade・依存は変更していない。
+
+- 同じ複合検索データを4ソート×ゲスト／会員×2ページで検証し、ID列・総件数・ページ内件数・実カード・フォーム／リンクを固定期待値で比較。
+- title・登録日時・IDが別の順になるデータへ変更し、日時順での代用を検出。
+- ratingの5.0・4.5・13/3・2.5・1.0・未評価それぞれの平均・小数1桁・星・非表示を独立した期待値で検証。
+- 不正クエリ400の各ケースで全8表を非空にし、直前／直後の全保存値を比較。
+- 最終全401テスト・10,798アサーション成功。隔離コピーの正常対照と変異後正常復帰も各26件・779アサーション成功。
+- rating条件無視、title条件無視、title日時順代用、rating表示4.0固定、400時の関連行削除の5変異を、起動エラーではなくアサーション失敗として検出。
+- 専用MySQLのtestingで直列実行し、全8表0件確認後、一時コピー・helper・専用コンテナを後片付けした。既存サービス・共有DB・開発DBは維持。
+- 初回の手動AC4件と画像15枚は維持し、画面UATは今回再実施していない。カバレッジ測定・コミット・push・PR作成・Issueクローズは未実施。
+
+正本の補強観点はtest_case.md「Issue #31のテスト内容レビュー後の補強」、詳細な実行結果・変異別検出はローカル`uat-shots/issue-31/README.md`に追記済み（未コミット・未push）。
