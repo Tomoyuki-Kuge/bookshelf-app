@@ -65,7 +65,7 @@ class PublicBookBrowsingTest extends TestCase
             $this->assertSame($count === 0, str_contains($response->getContent(), '書籍が見つかりませんでした。'));
             $response->assertSee('href="'.route('books.create').'"', false);
             if ($count > 10) {
-                $this->assertGreaterThan(0, $xpath->query('//a[contains(@href,"?page='.($index === 0 ? 2 : 1).'")]')->length);
+                $this->assertGreaterThan(0, $xpath->query('//a[contains(@href,"page='.($index === 0 ? 2 : 1).'")]')->length);
             }
         }
     }

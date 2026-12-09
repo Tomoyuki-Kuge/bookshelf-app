@@ -4,12 +4,16 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BookIndexRequest;
 use App\Http\Requests\BookRequest;
 use App\Models\Book;
 use App\Models\Genre;
+use App\Support\BookRatingOrder;
+use Brick\Math\BigRational;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -17,10 +21,47 @@ use Illuminate\View\View;
 
 class BookController extends Controller
 {
-    /** 全書籍を登録日時とIDの降順でページ分割する。 */
-    public function index(): View
+    /** GET検索を先に適用し、指定順で10件ずつ公開する。 */
+    public function index(BookIndexRequest $request): View
     {
-        return view('books.index', ['books' => Book::with('genres')->withAvg('reviews', 'rating')->orderByDesc('created_at')->orderByDesc('id')->paginate(10)]);
+        $input = $request->validated();
+        $query = Book::query();
+        if (($input['keyword'] ?? '') !== '') {
+            $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $input['keyword']).'%';
+            $query->where(function ($query) use ($keyword) {
+                $query->whereRaw("LOWER(title) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword])
+                    ->orWhereRaw("LOWER(author) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword]);
+            });
+        }
+        if (isset($input['genre'])) {
+            $query->whereHas('genres', fn ($query) => $query->where('genres.id', $input['genre']));
+        }
+        $page = $input['page'];
+        if ($input['sort'] === 'rating') {
+            $candidates = $query->withSum('reviews as rating_sum', 'rating')->withCount('reviews')
+                ->get()->sort(new BookRatingOrder)->values();
+            $total = $candidates->count();
+            // 先にページ範囲を確認し、巨大なpageのoffset演算を避ける。
+            $items = $page > max(1, (int) ceil($total / 10)) ? collect() : $candidates->slice(($page - 1) * 10, 10)->values();
+            foreach ($items as $book) {
+                $book->reviews_avg_rating = $book->reviews_count === 0 ? null
+                    : BigRational::of((string) $book->rating_sum)->dividedBy((string) $book->reviews_count)->toFloat();
+            }
+            (new Book)->newCollection($items->all())->load('genres');
+        } else {
+            $total = (clone $query)->count();
+            $query = match ($input['sort']) {
+                'oldest' => $query->orderBy('created_at')->orderBy('id'),
+                'title' => $query->orderBy('title')->orderByDesc('id'),
+                default => $query->orderByDesc('created_at')->orderByDesc('id'),
+            };
+            $items = $page > max(1, (int) ceil($total / 10)) ? collect()
+                : $query->with('genres')->withAvg('reviews', 'rating')->forPage($page, 10)->get();
+        }
+        $books = new LengthAwarePaginator($items, $total, 10, $page, ['path' => $request->url()]);
+        $books->appends(array_intersect_key($input, array_flip(['keyword', 'genre', 'sort'])));
+
+        return view('books.index', ['books' => $books, 'genres' => Genre::orderBy('name')->orderBy('id')->get()]);
     }
 
     /** 対象書籍の全レビューと表示に必要な関連・利用者の状態を取得する。 */
