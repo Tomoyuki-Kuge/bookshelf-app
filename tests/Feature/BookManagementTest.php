@@ -175,10 +175,12 @@ class BookManagementTest extends TestCase
     {
         $cases = [];
         foreach (['title' => 'タイトル', 'author' => '著者', 'isbn' => 'ISBN', 'published_date' => '出版日'] as $field => $label) {
-            foreach ([null, []] as $value) {
-                $cases[] = [$field, $value, [$field => [$label.'は必須です。']]];
+            if (in_array($field, ['title', 'author'], true)) {
+                foreach ([null, []] as $value) {
+                    $cases[] = [$field, $value, [$field => [$label.'は必須です。']]];
+                }
             }
-            foreach ([['不正'], 123] as $value) {
+            foreach (in_array($field, ['isbn', 'published_date'], true) ? [[], ['不正'], 123] : [['不正'], 123] as $value) {
                 $cases[] = [$field, $value, [$field => [$label.'は文字列で入力してください。']]];
             }
         }

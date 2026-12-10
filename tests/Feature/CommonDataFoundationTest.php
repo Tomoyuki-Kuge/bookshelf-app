@@ -61,7 +61,7 @@ class CommonDataFoundationTest extends TestCase
 
         return [
             'users' => $id + ['name' => 'varchar(255)', 'email' => 'varchar(255)', 'email_verified_at' => 'timestamp?', 'password' => 'varchar(255)', 'remember_token' => 'varchar(100)?'] + $times,
-            'books' => $id + ['user_id' => 'bigint unsigned', 'title' => 'varchar(255)', 'author' => 'varchar(255)', 'isbn' => 'varchar(13)', 'published_date' => 'date', 'image_url' => 'varchar(255)?', 'description' => 'text?'] + $times,
+            'books' => $id + ['user_id' => 'bigint unsigned', 'title' => 'varchar(255)', 'author' => 'varchar(255)', 'isbn' => 'varchar(13)?', 'published_date' => 'date?', 'image_url' => 'varchar(255)?', 'description' => 'text?'] + $times,
             'genres' => $id + ['name' => 'varchar(255)'] + $times,
             'book_genre' => $id + ['book_id' => 'bigint unsigned', 'genre_id' => 'bigint unsigned'] + $times,
             'reviews' => $id + ['user_id' => 'bigint unsigned', 'book_id' => 'bigint unsigned', 'rating' => 'int', 'comment' => 'text'] + $times,

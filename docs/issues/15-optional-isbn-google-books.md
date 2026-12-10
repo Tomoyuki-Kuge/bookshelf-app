@@ -1,69 +1,96 @@
 ## 概要と背景
 
-ISBNと既存published_dateを空欄で保存できるようにし、Google Booksによる補完と失敗後の手入力保存を接続する。
+WebのISBNと既存published_dateを空欄で保存できるようにし、Google Booksによる補完と失敗後の手入力保存を接続する。公開APIのPOST・PUTでは両項目の必須を維持する。
 
-- 応用の着手順: 3 / 9（実装単位15。基本1〜12は履歴として保持）
-- 対象: AF-02・03、SC-02〜04
-- 現状（2026-11-29のローカル確認）: DBはISBN・出版日ともNOT NULLで、Web/APIのRequestもrequired。Web保存は出版日を無条件にCarbon::parseへ渡す。ISBN取得経路は未定義。
-- 実装の前提: [#30](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30)（応用1／実装単位13）
-- 確認時期・データ準備: 補完成功の初期確認には空のフォームと完全な外部応答を使う。実Google Booksへの疎通とHttp::fake()の結果は区別し、未回答の応答・上書き条件を合格にしない。
-- 設計: [features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)、[screens.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/screens.md)、[permissions-api.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/permissions-api.md)、[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)、[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)
+- 応用の着手順: 3 / 9（実装単位15）
+- 対象: AF-02・03、SC-02〜04、AQ-03-01・AQ-09-03・04・23・25
+- 前提: [#30](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30)（単位13）のBookの日付キャスト・Resourceの日付整形は実装済み。
+- 着手前（2026-12-10確認）: DBはISBN・出版日ともNOT NULL、Web/APIは必須、Web保存は無条件Carbon::parse、ISBN取得経路は未定義だった。今回のローカル実装でWeb任意化・NULL保存・ISBN取得を接続し、隔離DB・画面で確認した。開発DBへのMigration適用は未実施。
+- 作業ブランチ: issue-32-optional-isbn-google-books。開始コミット: 021fdb36f32c33be02cc73738371f2db31aa91a8。
 
-2026-11-29のユーザー承認による9件のIssue登録。未回答AQの推奨案を採用したものではなく、実装・検証の完了も示さない。新規AC／Tはローカルのacceptance.md・test_case.mdへ追記した原文で、文書差分は本登録時点で未コミット・未push。本文に下記の確認項目を収録する。
+2026-12-10のユーザー回答でAQ-09-03・04の推奨案3点を採用し、その後の依頼により設計・本Issueを同期した。元QAの未指定・保留と今回の追加決定を区別する。その後にユーザーの実装着手承認を受領し、実装と自動テストをimplementerへ委任した。初回429テスト成功、PC／モバイルのAC4件確認を完了した。2026-12-11のレビュー修正・補強後は449テスト成功、取得応答の画面再確認も完了した。実Google Booksの取得成功・実キー有効性と開発DBへの適用は未確認。
+
+## 設計の参照先
+
+[features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)、[screens.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/screens.md)、[permissions-api.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/permissions-api.md)、[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)、[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)
+
+仕様の正本は設計書。以下のリンク先mainへの今回の設計差分の反映は未実施で、現時点では作業ブランチのローカル文書に記録している。計画は会話で管理し、専用の恒久計画書は増やさない。
 
 ## 受け入れ条件（AC）
 
-[acceptance.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/acceptance.md)の実装単位15へ追加した原文。すべて未確認とし、未回答条件と後続依存は下記の確認事項・検証へ分ける。
+[acceptance.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/acceptance.md)の単位15と同期。疑似外部応答の画面UATと実サービス成功は区別する。
 
-- [ ] AC-15-01: ISBNと出版日を空欄にして複数の書籍を登録すると、いずれも登録でき、詳細では両項目が未登録として表示される。
-- [ ] AC-15-02: 既存書籍のISBNと出版日を空欄にして更新すると、再表示した編集フォームは空欄になり、出版日が現在日付に置き換わらない。
-- [ ] AC-15-03: 空の入力欄を持つ登録フォームで完全な取得情報がある13桁ISBNを検索すると、書籍情報が補完され、確認・修正してから通常の登録操作で保存できる。
-- [ ] AC-15-04: 認証が有効な状態で外部取得に失敗した後も、書籍情報を手入力して通常の登録・更新を完了できる。
+- [x] AC-15-01: WebでISBNと出版日を空欄にして複数の書籍を登録すると、いずれも登録でき、詳細では両項目が未登録として表示される。
+- [x] AC-15-02: Webで既存書籍のISBNと出版日を空欄にして更新すると、再表示した編集フォームは空欄になり、出版日が現在日付に置き換わらない。
+- [x] AC-15-03: 空の入力欄を持つ登録フォームで完全な取得情報がある13桁ISBNを検索すると、書籍情報が補完され、確認・修正してから通常の登録操作で保存できる。
+- [x] AC-15-04: 認証が有効な状態で外部取得に失敗した後も、書籍情報を手入力して通常の登録・更新を完了できる。
 
-確認時期: 補完成功の初期確認には空のフォームと完全な外部応答を使う。実Google Booksへの疎通とHttp::fake()の結果は区別し、未回答の応答・上書き条件を合格にしない。
+確認方法・結果: APIのISBN・出版日必須と422はT-15-04で確認する。出版日未取得だけで自動入力全体を中止しない。取得中保存・後着応答・二重送信は[README](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/README.md#要件定義書外の決定事項)の確定条件に従う。2026-12-10に疑似外部応答のPC／モバイルUATでAC4件と取得待ち／後着の画面観点を確認し、[検証記録](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/uat-shots/issue-32/README.md)へ保存した。候補・欠落値・日付・エラーの追加決定はT-15-05〜07でも確認した。実Google Booksはキーなし429の疎通のみで、実取得成功・実キー有効性は未確認。
+
+テスト観点: [単位15](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)（T-15-01〜T-15-08）。
 
 ## スコープの切り分け
 
 ### 今回の実装範囲
 
-- 既存booksのISBN・published_dateをNULL許容へ変更し、既存値とISBNの一意索引を保持する。列名・入力名・APIキーはpublished_dateを維持する。
-- Web/APIのFormRequestと保存処理を対応し、空欄をNULLへ揃える。入力ISBNの半角数字13桁・ハイフンなし・一意性、更新時の自身除外と、入力出版日の既存検証を維持する。PUT省略の意味はAQ-03-01回答後に確定する。
-- 応用1のdateキャストと連携し、NULLを現在日付へ補わない。Resourceの出版日はY-m-dまたはnull、ISBNは文字列またはnullとする。
-- Web認証のGET /books/isbn/{isbn}を追加し、取得結果をtitle・author・description・image_url・published_dateとフォームのISBNへ接続する。取得だけでは保存せず、ジャンルは補完対象にしない。
-- 外部サービスの失敗後も、認証が有効なら手入力で通常保存できる。成功キーと失敗のerrorキーを既存JavaScriptに合わせ、Http::fake()で外部応答を検証する。
+- 新規Migrationでbooks.isbn・published_dateをNULL許容へ変更し、既存値・関連・列名・型・ISBN一意索引を保持する。
+- Webの登録・更新はISBN／出版日の省略・空欄をNULLへ揃える。値ありの13桁半角数字・ハイフンなし・一意性・更新自身除外と、出版日の既存検証を維持する。NULLを現在日付へ補わない。
+- API POST・PUTは両項目必須を維持し、省略・null・空文字は422とする。ResourceはISBNが文字列／null、出版日がY-m-d／nullの既存契約を維持する。
+- Web認証付きGET /books/isbn/{isbn}を追加し、5項目の補完JSONを提供Bladeへ接続する。取得だけでは保存せず、ジャンルは変えない。通常保存は本人Policy・原子保存・既知ISBN重複の入力エラー化を維持する。
+- 取得中も手編集・保存可、保存時点の画面値を使用し、後着成功応答は対象項目を上書きする。ISBN空欄を含む複数POSTは別要求として扱う。
 
-### 対象外・維持する既存動作
+### 今回確定した追加仕様
 
-- published_atへの改名、チェックディジット検証、欠落出版日の自動補完、取得だけでのDB登録を追加しない。未承認の上書き・部分補完・エラー文言を決めつけない。
-- 完成済みBladeとdocs/reference/の控えを変更しない。応用で変更を指定していない基本契約を維持する。
+- ISBN検索の先頭候補を使用し、複数著者は「、」で連結。追加のISBN完全一致選別は行わない。
+- 欠落したタイトル・著者・説明・画像は空欄相当で返す。説明のHTMLは表示用テキストへ変換し、画像はthumbnail、なければsmallThumbnailのHTTP(S) URLを使用。文字数超過は切り詰めず通常保存時に既存検証する。
+- 出版日は実在するYYYY-MM-DDのみ。年のみ・年月のみ・欠落・無効日はnullとし、他項目を補完する。提供Bladeは出版日nullなら既存日付欄を維持する。
+- 失敗はerror付きJSON。400（桁数不正／半角数字以外）・404（該当なし）・429（クォータ超過）・500（通信等の取得障害）と、当該経路専用401を適用する。文言の正本はpermissions-api.md「ISBN取得の入出力」。
 
-### 検証
+### 対象外・後続
 
-対応する[test_case.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)のT原文を以下に収録する。API書き込み・内部制約・競合は手動ブラウザACと区別する。
+- 完成済みBlade、docs/reference/、保護対象.envは変更しない。既存データを破棄せず、表再作成・migrate:freshを使わない。
+- published_atへの改名、ISBNチェックディジット検証、出版日の推測補完、取得だけでの登録、タイトル・著者一致による拒否は追加しない。
+- SanctumとAPI所有者制限は[#33](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/33)、応用全体のカバレッジ80%以上の横断確認は単位21へ分ける。
+
+## 実装方式の補足と順序
+
+1. 設計へ追加決定・方式補足を先に反映し、ユーザーの実装計画への着手承認を受領済み。
+2. 新規Migrationで既存値・索引を維持してNULL許容へ変更する。downはどちらかの列にNULLがあれば両列の変更前に中止し、補完・削除しない。NULLなしの場合だけNOT NULLへ戻す。移行・巻き戻しは書き込み停止下で扱う。
+3. Web BookRequestと保存処理を変更する。APIの必須条件、BookのdateキャストとResourceの形式は維持する。
+4. 専用Controllerと専用FormRequestでISBN取得を接続する。経路isbnを検証し、標準422を指定400のerrorへ変換する。認証を先行し、専用401はISBN取得経路だけへ適用する。
+5. Laravel標準HTTPクライアントと導入済みGuzzleで固定Google Books URLへq=isbn:{ISBN}を送る。追加パッケージなし、接続3秒・全体10秒・自動再試行なし。APIキーの設定口をconfig/services.phpと公開設定例へ用意し、秘密値は応答・ログへ出さない。
+6. Google側429と応答内で明示されたクォータ／レート制限を429へ、それ以外の非成功HTTP・通信例外・タイムアウト・JSON不正・利用できない応答構造を500へ分類する。空結果404と構造不正500を区別し、外部エラー本文を転送しない。
+7. implementerが実装・自動テストを担当し、変更PHPのPint後に初回全429テスト成功。レビュー補強後の最新結果は後段を参照。親が差分レビュー・PC／モバイルUATを行い、結果を検証記録へ分けて保存した。
+
+方式の詳細・根拠はbehavior.md「ISBN取得の接続方式（Issue #32）」とdata.md「ISBN・出版日のNULL許容への移行（Issue #32）」を参照する。方式補足を元QAの指定や実装済みの事実として扱わない。
+
+## 検証
+
+[test_case.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)のT-15-01〜08と同期。観点定義は以下、実施結果は後段と検証記録を参照する。
 
 | ID | 何を確かめるか | 区分 | 元になった設計書 |
 |---|---|---|---|
-| T-15-01 | ISBN・出版日のDB NULL許容と既存値・UNIQUE保持、複数NULL保存を確認し、既存データの破棄を伴わない。 | 正常系 | AF-02・data.md |
-| T-15-02 | Web/APIとも入力ISBNの13桁・半角数字・一意性・更新自身除外と、入力出版日の既存検証を維持する。 | 異常系 | screens.md・permissions-api.md |
-| T-15-03 | NULLをCarbonで現在日付へ変えず、dateキャストとResourceのY-m-d／nullを保存応答・GETで照合する。 | 境界値 | AQ-07・data.md |
-| T-15-04 | API POST／PUTの省略・null・空文字の保存をAQ-03-01回答後に確定し、他の任意項目の契約と区別する（※仕様保留中）。 | 境界値 | AQ-03-01 |
-| T-15-05 | Http::fake()で完全な成功応答・該当なし・通信失敗を再現し、取得ではDB保存せず、失敗後も通常保存できることを確認する。 | 正常系 | AF-03・S10 |
-| T-15-06 | 候補選定・複数著者・欠落／不完全日付・上限超過、失敗HTTP・error文言、セッション失効の応答を回答後に検証する（※仕様保留中）。 | 異常系 | AQ-09-03・04 |
-| T-15-07 | 入力済み項目と取得待ち中の手編集・保存の扱い、ISBN空欄の二重送信を回答後に検証する（※仕様保留中）。 | 境界値 | AQ-09-23・25 |
-| T-15-08 | 書籍・ジャンル集合の原子保存と既知のISBN重複のみの入力エラー化、他障害時の取消を回帰確認する。 | 異常系 | behavior.md |
+| T-15-01 | ISBN・出版日のDB NULL許容、既存値・関連・一意制約保持、Web空欄と複数NULL保存を確認する。downはNULLありで変更前中止・値不変、NULLなしでNOT NULL復帰を隔離DBで確認する。 | 正常系 | data.md・screens.md |
+| T-15-02 | 入力ISBNの13桁・半角数字・一意性・更新自身除外、出版日の有効日付をWeb/APIで確認する。APIは両項目必須。 | 異常系 | screens.md・permissions-api.md |
+| T-15-03 | WebのNULL出版日を現在日付へ変えず、保存値・dateキャスト・ResourceのY-m-d／nullを照合する。 | 境界値 | data.md |
+| T-15-04 | API POST・PUTのISBN・出版日は省略／null／空文字を422とし、PUTで保持・消去せず、拒否前後の保存値を維持する。description/image_urlの従来任意契約と区別する。 | 異常系 | permissions-api.md・AQ-03-01 |
+| T-15-05 | Http::fakeと実通信禁止で成功・該当なし・通信失敗を再現し、固定取得先・ISBNクエリ・先頭候補・著者連結・説明テキスト化・画像優先順を確認する。取得前後のDB不変、失敗後のWeb手動登録・更新も照合する。 | 正常系 | behavior.md |
+| T-15-06 | ISBN取得の桁数／非数字400・該当なし404・クォータ429・通信等500・未認証401の指定errorと認証先行を確認する。欠落・年／年月・無効日はnullで他項目を補完し、欠落値は空欄相当、上限超過は切詰めず保存検証する。他経路の認証応答不変も確認する。 | 異常系 | permissions-api.md・behavior.md |
+| T-15-07 | 取得待ち中は手編集・保存可で、保存時点の画面値を使い、後着成功応答は対象項目を上書きする。ISBN空欄を含む同内容の複数POSTは別要求とし、タイトル・著者一致だけで拒否しない。 | 境界値 | [README](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/README.md#要件定義書外の決定事項)・AQ-09-23・25 |
+| T-15-08 | 書籍・ジャンルの原子保存、既知ISBN重複だけの入力エラー化、他障害時の取消を回帰確認する。 | 異常系 | behavior.md |
 
-- 各単位で自動テストと確認できる手動ACを実施し、未実施・後続依存・仕様保留を分けて報告する。応用9で全体の接続・既存＋応用全テスト・カバレッジ80%以上の目標を横断確認する。
-- PHP 8.5／Laravel 10／MySQL 8.4の指定環境とtesting DBを使い、保護対象.envを子プロセスからも読まない。既存データ破棄コマンドを前提にしない。
-- 本Issue登録ではアプリの実装・自動テスト・手動UAT・DB操作は実施していない。基本段階の過去結果を応用の確認済みへ転用しない。
+- PHP 8.5／Laravel 10.50.4／MySQL 8.4のコンテナと専用testing DBを使用。APP_ENV・設定キャッシュ・DB接続を子プロセスへ継承し、保護対象.envの直接・間接読み込みを避ける。既存開発DB・共有testing DBを初期化しない。
+- 外部応答はHttp::fake()と実通信禁止で再現し、取得前後のDB不変、空欄保存、拒否後の保存値不変、入力保持、通常保存と認可・競合を確認する。
+- 手動ACと自動テストを分け、疑似応答UATと実Google Booksへの疎通も分ける。実接続はキーなし429のみで、実取得成功・実キー有効性は未確認。過去の合格記録を今回の結果へ転用しない。
 
-## データ設計
+## 実施結果・残件
 
-books.isbn・published_dateのNULL許容を既存値と一意索引を維持して変更する。新しい出版日列・外部取得の保存表は追加しない。
-
-物理定義の正本は[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)。新しいER図は作らない。
-
-## 未決事項・確認事項
-
-AQ-03-01、AQ-09-03・04・23・25（※仕様保留中）：PUT省略、取得値の不完全性・候補選定、失敗応答、入力上書き、セッション失効、ISBNなし二重送信。手入力へのフォールバック・nullable化自体は確定済み。
-
-回答状態の正本は[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)。着手前に関係する未回答部分を整理し、回答後に担当設計・AC／Tを更新する。未承認の案を実装・テスト期待値へ固定せず、確定済み範囲まで保留へ戻さない。
+- 初回自動テスト: 429 tests / 11,090 assertions、46.153秒、終了0。関連97 tests / 2,634 assertions成功。変更PHP12ファイルのPint、git diff --check成功。
+- 2026-12-11レビュー補強後: 全449 tests / 11,560 assertions成功。片側だけの任意項目・他の保存列とジャンル集合・非空の業務8表の保存値・不完全日付時の他項目補完を追加検証。取得応答はJSONの空配列／空オブジェクトを区別し、不正構造を500にするよう修正。判定方法と追加結果は検証記録を参照。
+- 手動: PC 1440×1000・モバイル390×844でAC-15-01〜04、取得待ち中の編集・保存、後着上書き、年月日欠落時の既存日付維持を確認。レビュー修正後は不正構造500・正当空結果404の入力保持と、正当な空情報／完全情報の補完を両画面で再確認。外部応答はUAT専用Http::fakeで再現。
+- 隔離コピーへの5種類の誤実装をアサーション失敗として検出し、正常対照・正常復帰は49件／830 assertions成功。取得10操作前後の業務8表全保存値一致。詳細な件数・証拠は検証記録の2026-12-11追記を参照。
+- 検証記録と40枚の画像: [uat-shots/issue-32/README.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/uat-shots/issue-32/README.md)。今回のローカル差分は未コミット・未pushのため、mainの参照先への反映は未実施。
+- 実Google Booksへのキーなし検索はHTTP429 / rateLimitExceeded。実サービスの取得成功・実キー有効性は未確認。キー設定口のみ用意し、秘密値は取得・投入していない。
+- 開発DBへのMigration適用、カバレッジ測定は未実施。Sanctumは#33、応用全体80%以上の横断確認は単位21。
+- 初回UATは10冊・ジャンル・利用者の限定削除後に業務8表0件を確認。レビュー後UATは書籍保存なし・ジャンル画面削除済み。利用者の限定削除は照合条件不一致で未実施、終了時の8表0件再確認はできていない。その後、専用UAT／MySQLコンテナとtmpfs DBを停止・自動削除した。既存3サービス・開発DBを維持した。
+- 実装・設計・検証記録は未コミット・未push。既存のdocs/CODEX_HANDOFF.mdの変更と未追跡.playwright-mcp/を保持。PR作成・Issueクローズは未実施で、openを維持する。

@@ -24,8 +24,8 @@ class BookRequest extends FormRequest
         return [
             'title' => ['bail', 'required', 'string', 'max:255'],
             'author' => ['bail', 'required', 'string', 'max:255'],
-            'isbn' => ['bail', 'required', 'string', 'size:13', 'regex:/\A[0-9]+\z/D', Rule::unique('books', 'isbn')->ignore($this->route('book')?->id)],
-            'published_date' => ['bail', 'required', 'string', 'date'],
+            'isbn' => ['bail', 'nullable', 'string', 'size:13', 'regex:/\A[0-9]+\z/D', Rule::unique('books', 'isbn')->ignore($this->route('book')?->id)],
+            'published_date' => ['bail', 'nullable', 'string', 'date'],
             'description' => ['nullable', 'string', 'max:5000'],
             'image_url' => ['bail', 'nullable', 'string', 'max:255', 'url:http,https'],
             'genres' => ['bail', 'required', 'array', 'min:1'],
