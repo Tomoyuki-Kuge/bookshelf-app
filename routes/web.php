@@ -2,6 +2,7 @@
 
 /** 既存Bladeの認証経路と接続段階の業務経路を定義する。 */
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\BookIsbnController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GenreController;
 use App\Http\Controllers\RankingController;
@@ -37,6 +38,7 @@ Route::middleware('guest')->group(function () {
 });
 Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->middleware('auth')->name('logout');
 Route::get('/', [BookController::class, 'index'])->name('books.index');
+Route::get('/books/isbn/{isbn}', BookIsbnController::class)->middleware('auth')->name('books.isbn');
 Route::get('/books/create', [BookController::class, 'create'])->middleware('auth')->name('books.create');
 Route::post('/books', [BookController::class, 'store'])->middleware(['auth'])->name('books.store');
 Route::get('/books/{book}', [BookController::class, 'show'])->whereNumber('book')->name('books.show');

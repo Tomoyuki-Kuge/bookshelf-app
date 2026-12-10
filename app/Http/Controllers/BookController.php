@@ -153,7 +153,8 @@ class BookController extends Controller
                 throw ValidationException::withMessages(['genres' => BookRequest::missingGenreMessage()]);
             }
             $attributes = $request->safe()->except('genres');
-            $attributes['published_date'] = Carbon::parse($attributes['published_date'])->format('Y-m-d');
+            $attributes['isbn'] = $attributes['isbn'] ?? null;
+            $attributes['published_date'] = isset($attributes['published_date']) ? Carbon::parse($attributes['published_date'])->format('Y-m-d') : null;
             $bookToSave->fill($attributes);
             $bookToSave->save();
             $bookToSave->genres()->sync($genreIds);

@@ -4,6 +4,7 @@
 
 namespace App\Exceptions;
 
+use Illuminate\Auth\AuthenticationException;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -23,9 +24,12 @@ class Handler extends ExceptionHandler
         return $request->is('api/*') || $request->expectsJson();
     }
 
-    /** APIだけに確定済みのエラー形式を適用し、HTTPヘッダーを維持する。 */
+    /** ISBN取得の認証失効と公開APIのエラー形式を経路ごとに適用する。 */
     public function render($request, Throwable $e)
     {
+        if ($e instanceof AuthenticationException && $request->routeIs('books.isbn')) {
+            return response()->json(['error' => 'ログインの有効期限が切れました。再度ログインしてください。'], 401);
+        }
         if ($request->is('api/*')) {
             if ($e instanceof ValidationException) {
                 return response()->json(['message' => '入力内容に誤りがあります。', 'errors' => $e->errors()], 422);
