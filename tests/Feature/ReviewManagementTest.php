@@ -393,7 +393,7 @@ CHILD;
                 $connection->table($case === 'book-delete' ? 'books' : 'reviews')->where('id', $case === 'book-delete' ? $book->id : $review->id)->delete();
             }
             $stream->write("save\n");
-            $this->waitForSqlInProcessList($connection, $process, $case === 'book-delete' ? 'lock in share mode' : 'for update');
+            $this->waitForDatabaseLock($connection, $process, $case === 'book-delete' ? 'lock in share mode' : 'for update');
             $connection->commit();
             $stream->close();
             $this->assertSame(0, $process->wait(), $process->getErrorOutput());
@@ -433,6 +433,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'testing') { exit(2); }
 Illuminate\Support\Facades\DB::statement('SET SESSION innodb_lock_wait_timeout = 5');
+fwrite(STDERR, "bookshelf-db-connection:".Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n");
 CHILD;
     }
 
@@ -470,7 +471,7 @@ CHILD;
             $reviewOperation->start();
             $this->assertTrue($reviewOperation->waitUntil(fn ($type, $output) => str_contains($output, "locked\n")), $reviewOperation->getErrorOutput());
             $bookDeletion->start();
-            $this->waitForSqlInProcessList($connection, $bookDeletion, 'for update');
+            $this->waitForDatabaseLock($connection, $bookDeletion, 'for update', $reviewOperation);
             $this->assertTrue($reviewOperation->isRunning());
             $this->assertTrue($bookDeletion->isRunning());
             $reviewInput->write("commit\n");

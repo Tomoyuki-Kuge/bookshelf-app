@@ -236,7 +236,25 @@ User／BookからreadingPlans、ReadingPlanからuser／bookを関連付ける�
 
 S11 DR08・S12 行63には認証補助・標準管理データの概略のみがある。Q-17の標準利用方針と2026-11-19の指示に従い、既存マイグレーションのpassword_reset_tokens・sessions・cache・cache_locks・jobs・job_batches・failed_jobsを保持する。これらは基本の業務用7表44列には含めない。
 
-公開設定例のセッション保存先はdatabase、テストではarrayを使用する。基本段階では認証経路の接続を後続Issueとし、パスワード再設定・メール認証フロー・二要素認証を追加しない。応用の書き込みAPIはAF-04のSanctum認証へ変更する。パーソナルアクセストークンの運用・標準トークン表の詳細はAQ-04と後続のAPI設計で扱い、本書の追加2表に混ぜない。
+公開設定例のセッション保存先はdatabase、テストではarrayを使用する。基本段階では認証経路の接続を後続Issueとし、パスワード再設定・メール認証フロー・二要素認証を追加しない。応用の書き込みAPIはAF-04のSanctum認証へ変更する。パーソナルアクセストークンの運用は[API設計](permissions-api.md#sanctum認証と所有者policy応用)、標準トークン表の方式案は次節で扱い、本書の追加2表に混ぜない。
+
+#### Sanctum標準トークン表の方式案（Issue #33）
+
+2026-12-12の文書補足後、ユーザーの実装依頼により採用した。Migration作成と隔離testingでの検証を完了し、開発DBへの適用は含まない。見出しの「方式案」は既存リンク維持のため保持する。Sanctum 3.3.3の標準personal_access_tokensを補助表として追加する。業務追加2表や基本7表の集計に混ぜない。
+
+| 列 | 標準物理定義 |
+|---|---|
+| id | unsigned BIGINT、主キー、自動採番 |
+| tokenable_type / tokenable_id | VARCHAR(255) / unsigned BIGINT、NOT NULL、組合せ索引 |
+| name | VARCHAR(255)、NOT NULL |
+| token | VARCHAR(64)、NOT NULL、UNIQUE。平文ではなくハッシュを保存 |
+| abilities | TEXT、NULL許容 |
+| last_used_at / expires_at | TIMESTAMP、NULL許容 |
+| created_at / updated_at | TIMESTAMP、NULL許容 |
+
+[標準Migration](https://github.com/laravel/sanctum/blob/v3.3.3/database/migrations/2019_12_14_000001_create_personal_access_tokens_table.php)に従い、tokenableのポリモーフィック関連へ独自の利用者外部キーを追加しない。削除済み利用者を持つ行が残っても認証を通さない。標準定義をプロジェクト側のMigrationへ配置し、パッケージ同梱Migrationの自動読込は無効化して二重管理を避ける。新規PHPの日本語冒頭DocBlockを付ける。
+
+期限・管理・失効の正本は[API設計の方式案](permissions-api.md#issue-33の認証構成期限の方式案)。開発DBへの適用は別途の実施指示・対象環境確認後に行う。
 
 ### Laravel標準との差分・実装時の指定
 

@@ -76,7 +76,7 @@ class BasicWorkflowTest extends TestCase
         $this->assertCount(1, $html->query('//form[@action="'.route('reviews.like', $review).'"]/button[contains(normalize-space(.),"いいね済み (1)")]'));
         $this->assertDisplaysCurrentState($book, $genre, [2], 1);
 
-        $this->actingAs($other->fresh());
+        $this->actingAs($other->fresh(), 'web');
         $this->get('/books/'.$book->id)->assertOk()->assertDontSee('href="'.route('books.edit', $book).'"', false)->assertDontSee('href="'.route('reviews.edit', $review).'"', false);
         $html = $this->createDomXPath($this->get('/books/'.$book->id)->assertOk());
         $this->assertCount(1, $html->query('//form[@action="'.route('favorites.toggle', $book).'"]/button[@title="お気に入りに追加"]'));
@@ -92,16 +92,17 @@ class BasicWorkflowTest extends TestCase
         $this->get('/books/'.$book->id)->assertOk()->assertDontSee('action="'.route('reviews.store', $book).'"', false)->assertSee('ログイン');
         $this->getJson('/api/v1/books/'.$book->id)->assertOk()->assertJsonPath('data.title', $input['title'])->assertJsonPath('data.review_count', 1)->assertJsonPath('data.reviews.0.comment', '本人レビュー');
         $updated = $this->input($genre, ['user_id' => $other->id, 'title' => 'APIで更新した書籍']);
+        $this->withToken($owner->createToken('workflow')->plainTextToken);
         $this->putJson('/api/v1/books/'.$book->id, $updated)->assertOk()->assertJsonPath('data.title', $updated['title']);
-        $this->assertSame($other->id, $book->fresh()->user_id);
+        $this->assertSame($owner->id, $book->fresh()->user_id);
         $this->assertSame($updated['title'], $book->fresh()->title);
-        $this->actingAs($owner->fresh());
+        $this->actingAs($other->fresh(), 'web');
         foreach ([['GET', '/books/'.$book->id.'/edit'], ['PUT', '/books/'.$book->id], ['DELETE', '/books/'.$book->id]] as [$method, $url]) {
             $before = $this->snapshot();
             $this->call($method, $url, $input)->assertForbidden();
             $this->assertSame($before, $this->snapshot());
         }
-        $this->actingAs($other->fresh())->get('/books/'.$book->id.'/edit')->assertOk();
+        $this->actingAs($owner->fresh(), 'web')->get('/books/'.$book->id.'/edit')->assertOk();
         $this->put('/books/'.$book->id, $this->input($genre, ['title' => '新登録者の更新']))->assertRedirect('/books/'.$book->id);
         $this->get('/books/'.$book->id)->assertOk()->assertSee('新登録者の更新')->assertSee('href="'.route('books.edit', $book).'"', false);
         $this->post('/logout');
@@ -124,14 +125,14 @@ class BasicWorkflowTest extends TestCase
         $this->assertDatabaseHas('genres', ['id' => $genre->id]);
         $this->assertNotContains($book->id, $this->get('/')->assertOk()->viewData('books')->modelKeys());
         $this->assertNotContains($book->id, $this->get('/ranking')->assertOk()->viewData('rankedBooks')->modelKeys());
-        $this->actingAs($owner->fresh());
+        $this->actingAs($owner->fresh(), 'web');
         $this->assertSame([], $this->get('/favorites')->assertOk()->viewData('books')->modelKeys());
         $this->assertSame(0, $this->get('/genres')->assertOk()->viewData('genres')->find($genre->id)->books_count);
         $this->post('/logout');
 
         $created = $this->postJson('/api/v1/books', $input + ['user_id' => $owner->id])->assertCreated()->json('data.id');
         $this->get('/books/'.$created)->assertOk()->assertSee($input['title'])->assertSee($genre->name);
-        $this->actingAs($owner->fresh())->delete('/books/'.$created)->assertRedirect('/');
+        $this->actingAs($owner->fresh(), 'web')->delete('/books/'.$created)->assertRedirect('/');
         $before = $this->snapshot();
         $this->getJson('/api/v1/books/'.$created)->assertNotFound()->assertExactJson(['error' => '書籍が見つかりませんでした。']);
         $this->assertSame($before, $this->snapshot());

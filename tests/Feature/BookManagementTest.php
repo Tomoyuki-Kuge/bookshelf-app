@@ -458,6 +458,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'testing') { exit(2); }
 Illuminate\Support\Facades\DB::statement('SET SESSION innodb_lock_wait_timeout = 5');
+fwrite(STDERR, "bookshelf-db-connection:".Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n");
 $book = App\Models\Book::findOrFail($argv[1]);
 Illuminate\Support\Facades\Auth::guard()->setUser(App\Models\User::findOrFail($book->user_id));
 $app->afterResolving(App\Http\Requests\BookRequest::class, function () {
@@ -488,7 +489,7 @@ CHILD;
             }
             $stream->write("save\n");
             if ($case !== 'genre') {
-                $this->waitForSqlInProcessList($connection, $process, $case === 'isbn' ? 'update `books`' : 'for update');
+                $this->waitForDatabaseLock($connection, $process, $case === 'isbn' ? 'update `books`' : 'for update');
                 $connection->commit();
             }
             $stream->close();
@@ -597,6 +598,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'testing') { exit(2); }
 Illuminate\Support\Facades\DB::statement('SET SESSION innodb_lock_wait_timeout = 5');
+fwrite(STDERR, "bookshelf-db-connection:".Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n");
 CHILD;
         $saveScript = $bootstrap.<<<'CHILD'
 $book = App\Models\Book::findOrFail($argv[1]);
@@ -622,7 +624,7 @@ CHILD;
             $save->start();
             $this->assertTrue($save->waitUntil(fn ($type, $output) => str_contains($output, "locked\n")), $save->getErrorOutput());
             $delete->start();
-            $this->waitForSqlInProcessList($connection, $delete, 'delete from `genres`');
+            $this->waitForDatabaseLock($connection, $delete, 'delete from `genres`', $save);
             $stream->write("commit\n");
             $stream->close();
             $this->assertSame(0, $save->wait(), $save->getErrorOutput());

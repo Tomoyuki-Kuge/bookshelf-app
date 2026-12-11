@@ -248,7 +248,7 @@ class ReviewLikeTest extends TestCase
                 // 子の待機を解除する前に、削除だけを反映した期待値を固定する。
                 $expected = $this->snapshot($connection);
                 $streams[0]->write("continue\n");
-                $this->waitForSqlInProcessList($connection, $toggle, str_starts_with($case, 'book') ? 'lock in share mode' : 'for update');
+                $this->waitForDatabaseLock($connection, $toggle, str_starts_with($case, 'book') ? 'lock in share mode' : 'for update');
                 $connection->commit();
                 $this->assertSame(404, $this->finish($toggle)['status']);
                 $this->assertSame($expected, $this->snapshot($connection));
@@ -257,7 +257,7 @@ class ReviewLikeTest extends TestCase
                 $this->waitForMarker($first, 'written');
                 $secondOperation = $lastDelete ? (str_starts_with($case, 'book') ? 'book-delete' : 'review-delete') : 'like';
                 $second = $start($secondOperation, $lastDelete ? 'deleting' : 'written', $case === 'other' ? $users[1]->id : $users[0]->id);
-                $this->waitForSqlInProcessList($connection, $second, 'for update');
+                $this->waitForDatabaseLock($connection, $second, 'for update', $first);
                 $streams[0]->write("continue\n");
                 $firstResponse = $this->finish($first);
                 $this->assertSame(['status' => 302, 'location' => route('books.show', $book), 'success' => null], $firstResponse);
@@ -428,6 +428,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (! $app->environment('testing') || Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'testing') { exit(2); }
 Illuminate\Support\Facades\DB::statement('SET SESSION innodb_lock_wait_timeout = 8');
+fwrite(STDERR, "bookshelf-db-connection:".Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n");
 Illuminate\Support\Carbon::setTestNow('2030-01-02 03:04:05');
 $review = App\Models\Review::findOrFail($argv[1]);
 Illuminate\Support\Facades\Auth::guard()->setUser(App\Models\User::findOrFail($argv[2]));
