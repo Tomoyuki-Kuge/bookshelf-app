@@ -25,7 +25,7 @@
 
 2026-12-08確認の[最新QA](docs/reference/bookshelf-spec/qa.html)による追加決定のメモです。QA履歴・保留事項は[questions.md](docs/design/questions.md)、各設計の担当範囲は[設計書の正本一覧](docs/design/README.md#文書ごとの役割)を参照してください。以下は設計上の決定であり、実装・検証済みを示しません。
 
-- APIトークンは開発側の管理手順で利用者ごとに発行・更新・失効し、有効期限は30日とします。利用者向けの発行画面・APIは追加しません。
+- APIトークンは開発側の管理手順で利用者ごとに発行・更新・失効し、有効期限は30日とします。利用者向けの発行画面・APIは追加しません。Issue #33の[管理手順案](docs/design/permissions-api.md#issue-33のトークン管理手順案)と[期限の方式案](docs/design/permissions-api.md#issue-33の認証構成期限の方式案)を文書化し、2026-12-12に方式採用・実装着手の承認を受けました。運用確認の完了とは区別します。API書き込みの利用条件と管理操作は[公開API](#公開api)を参照してください。
 - 業務日は`Asia/Tokyo`とし、日時はUTCで保存します。完了日は日本時間に変換して表示し、日付型の期日は時差変換しません。
 - 日次バッチの停止期間に送れなかった通知は追送せず、復旧当日分だけを判定します。同日再実行・並行起動・期日変更後の再通知、追加の重複防止、部分失敗時の継続・再試行方式はQAで開発側へ委ねられており、未決です。
 - 通知タイトルは3日前「読了予定日まであと3日です」、当日「本日が読了予定日です」、3日後「読了予定日から3日が経過しました」。本文は3日前・当日が「『{書名}』の読了予定日は{期日}です。」、3日後が「『{書名}』の読了予定日は{期日}でした。」とし、期日は`Y-m-d`で表します。
@@ -167,7 +167,7 @@ GitHubから別cloneを作って行った初回構築と、この道順の画面
 
 ## 公開API
 
-ベースURLは`http://localhost/api/v1`です。読み取り・書き込みの5経路とも認証・トークンは不要です。Web画面の本人制限はAPIには適用されません。
+ベースURLは`http://localhost/api/v1`です。GETの一覧・詳細は公開です。POST・PUT・DELETEには有効なSanctum Bearerトークンが必要で、PUT・DELETEは現在の書籍所有者だけが操作できます。WebログインのCookieだけでは書き込めません。CookieとBearerを併用してもBearerの利用者を採用します。
 
 | メソッド | パス | 概要・成功時の応答 |
 |---|---|---|
@@ -186,9 +186,20 @@ curl --get 'http://localhost/api/v1/books' \
     --data-urlencode 'per_page=5'
 ```
 
-POST・PUTは`Accept: application/json`と`Content-Type: application/json`を付け、JSON本文に`user_id`・`title`・`author`・`isbn`・`published_date`・`genres`を指定します。`user_id`と`genres`の要素は実在するIDのJSON整数、出版日は`YYYY-MM-DD`です。PUTも必須項目を省略できず、指定した`user_id`へ書籍の作成者を変更できます。
+書き込みには`Authorization: Bearer <token>`を付けます。POST・PUTはさらに`Accept: application/json`と`Content-Type: application/json`を付け、JSON本文に`title`・`author`・`isbn`・`published_date`・`genres`を指定します。`genres`の要素は実在するIDのJSON整数、出版日は`YYYY-MM-DD`です。PUTも必須項目を省略できません。Webで任意のISBN・出版日もAPIでは必須です。送信`user_id`は値・型・有無を問わず無視し、保存所有者は認証利用者へ固定します。所有者を移譲する入力は提供しません。
 
-削除以外の成功データは`data`に入り、一覧には`links`・`meta`が付きます。入力不正は422、存在しない書籍は404です。完全な入力・JSON構造・エラー形式は[公開API仕様](docs/design/permissions-api.md#公開api)を参照してください。
+削除以外の成功データは`data`に入り、一覧には`links`・`meta`が付きます。不正JSONは400、未認証は401、他者の更新・削除は403、存在しない書籍は404、入力不正は422です。複合エラーの順序は400→401→404→403→422で、POSTは対象・所有者判定を省きます。完全な入力・JSON構造・エラー形式は[公開API仕様](docs/design/permissions-api.md#公開api)を参照してください。
+
+### APIトークンの管理
+
+発行・更新・失効は開発側の管理処理で行います。対象環境と利用者を確認してから、コンテナ内で標準のUserモデルとtokens関連を使って操作します。利用者向けの追加画面・APIはありません。
+
+1. **発行**：対象利用者をメール等で一意に特定し、`$user->createToken('用途を識別する名前', ['*'])`で個別発行します。返り値の`plainTextToken`は受渡し時だけ扱い、文書・ログ・テスト出力に残しません。DBはハッシュだけを保持します。
+2. **更新**：新しいトークンを発行・確認してから、旧トークンのIDと利用者の対応を照合し、`$user->tokens()->whereKey($oldTokenId)->delete()`で旧トークンだけを失効します。切替中は新旧が有効になり得ます。全トークンの一括削除は行いません。
+3. **失効**：対象利用者とトークンIDを照合して同じ個別削除を行います。以後の書き込みは401です。保存処理との競合は[採用方式](docs/design/behavior.md#issue-33の判定保存方式案)に従います。
+4. **期限**：通常発行では個別expires_atを指定せず、UTCの作成日時から43,200分で無効になります。期限ちょうどを含みます。期限切れ行の定期削除は追加していません。
+
+管理操作の再現検証は`SanctumBookOwnershipTest::test_management_rotation_individual_expiry_and_expiry_after_recheck`で、テスト用利用者への発行・更新・旧トークン401・新トークン201・ハッシュ保存・個別期限を確認します。実運用トークンの発行・受渡しとは区別します。実行条件と結果は[Issue #33の検証記録](uat-shots/issue-33/README.md)に記録します。
 
 ## テストと整形
 

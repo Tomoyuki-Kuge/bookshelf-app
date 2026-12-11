@@ -74,6 +74,9 @@ class CommonHttpFailureTest extends TestCase
             Book::saved(fn () => throw $exception);
             $before = $this->snapshot();
             $url = $api ? '/api/v1/books' : '/books';
+            if ($api) {
+                $this->withToken($user->createToken('failure-test')->plainTextToken);
+            }
             $response = $api ? $this->postJson($url, $input) : $this->actingAs($user)->post($url, $input);
             $response->assertStatus(500);
             $this->assertSame($before, $this->snapshot());

@@ -39,6 +39,7 @@ class Handler extends ExceptionHandler
                 $status = $prepared->getStatusCode();
                 $body = match ($status) {
                     400 => ['message' => 'JSONの形式が正しくありません。'],
+                    403 => ['error' => 'この操作を実行する権限がありません。'],
                     404 => ['error' => '書籍が見つかりませんでした。'],
                     405 => ['message' => 'この操作方法には対応していません。'],
                     default => null,

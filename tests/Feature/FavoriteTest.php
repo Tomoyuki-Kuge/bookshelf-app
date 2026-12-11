@@ -314,7 +314,7 @@ class FavoriteTest extends TestCase
                 $connection->table('books')->where('id', $book->id)->delete();
                 $expected = $this->snapshot($connection);
                 $streams[0]->write("continue\n");
-                $this->waitForSqlInProcessList($connection, $toggle, 'for update');
+                $this->waitForDatabaseLock($connection, $toggle, 'for update');
                 $connection->commit();
                 $this->assertSame(404, $this->finish($toggle)['status']);
                 $this->assertSame($expected, $this->snapshot($connection));
@@ -344,7 +344,7 @@ class FavoriteTest extends TestCase
                 $secondId = $case === 'other' ? $users[2]->id : $userId;
                 $deleting = $case === 'delete-last';
                 $second = $start($book->id, $deleting ? $book->user_id : $secondId, $deleting ? 'delete' : 'toggle', $deleting ? 'deleting' : 'written');
-                $this->waitForSqlInProcessList($connection, $second, 'for update');
+                $this->waitForDatabaseLock($connection, $second, 'for update', $first);
                 $streams[0]->write("continue\n");
                 $this->assertSame($responseFor($book), $this->finish($first));
                 $this->waitForMarker($second, $deleting ? 'deleting' : 'written');
@@ -425,6 +425,7 @@ $app = require 'bootstrap/app.php';
 $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 if (! $app->environment('testing') || Illuminate\Support\Facades\DB::connection()->getDatabaseName() !== 'testing') { exit(2); }
 Illuminate\Support\Facades\DB::statement('SET SESSION innodb_lock_wait_timeout = 8');
+fwrite(STDERR, "bookshelf-db-connection:".Illuminate\Support\Facades\DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n");
 Illuminate\Support\Carbon::setTestNow('2030-01-02 03:04:05');
 Illuminate\Support\Facades\Auth::guard()->setUser(App\Models\User::findOrFail($argv[2]));
 $pause = function ($marker) {

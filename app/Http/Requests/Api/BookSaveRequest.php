@@ -10,7 +10,7 @@ use Illuminate\Validation\Rule;
 
 class BookSaveRequest extends FormRequest
 {
-    /** 公開APIに本人制限を加えない。 */
+    /** 入口のPolicy認可後に入力を検証する。 */
     public function authorize(): bool
     {
         return true;
@@ -32,10 +32,9 @@ class BookSaveRequest extends FormRequest
     public function rules(): array
     {
         $original = $this->attributes->get('original_api_json');
-        $integer = fn ($attribute, $value, $fail) => is_int(data_get($original, $attribute)) ?: $fail($attribute === 'user_id' ? 'ユーザーIDは整数で指定してください。' : 'ジャンルIDは整数で指定してください。');
+        $integer = fn ($attribute, $value, $fail) => is_int(data_get($original, $attribute)) ?: $fail('ジャンルIDは整数で指定してください。');
 
         return [
-            'user_id' => ['bail', 'required', $integer, 'exists:users,id'],
             'title' => ['bail', 'required', 'string', 'max:255'],
             'author' => ['bail', 'required', 'string', 'max:255'],
             'isbn' => ['bail', 'required', 'string', 'size:13', 'regex:/\A[0-9]+\z/D', Rule::unique('books', 'isbn')->ignore($this->route('book')?->id)],
@@ -55,8 +54,6 @@ class BookSaveRequest extends FormRequest
     public function messages(): array
     {
         return array_merge((new BookRequest)->messages(), [
-            'user_id.required' => 'ユーザーIDは必須です。',
-            'user_id.exists' => '指定したユーザーが存在しません。',
             'published_date.date_format' => '出版日は有効な日付形式で入力してください。',
         ]);
     }

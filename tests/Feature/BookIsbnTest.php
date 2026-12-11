@@ -178,6 +178,7 @@ class BookIsbnTest extends TestCase
     public function test_public_api_still_requires_both_optional_web_fields(): void
     {
         [, $book] = $this->graph();
+        $this->withToken(User::findOrFail($book->user_id)->createToken('optional-regression')->plainTextToken);
         $input = $this->input() + ['user_id' => $book->user_id, 'isbn' => '0123456789012', 'published_date' => '2024-02-29'];
         foreach (['isbn', 'published_date'] as $field) {
             foreach (['omitted', null, ''] as $value) {

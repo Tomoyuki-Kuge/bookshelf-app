@@ -13,10 +13,15 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\BuildsApiBusinessGraph;
 use Tests\TestCase;
 
 class PublicBooksApiTest extends TestCase
 {
+    use BuildsApiBusinessGraph;
+
+    private User $apiUser;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -25,6 +30,8 @@ class PublicBooksApiTest extends TestCase
         $this->assertSame(0, Artisan::call('migrate', ['--force' => true]));
         DB::beginTransaction();
         $this->withoutVite();
+        $this->apiUser = User::factory()->create();
+        $this->withToken($this->apiUser->createToken('api-test')->plainTextToken);
     }
 
     protected function tearDown(): void
@@ -37,12 +44,12 @@ class PublicBooksApiTest extends TestCase
     /** 応答と独立した入力と全保存値を用意する。 */
     private function input(array $changes = []): array
     {
-        return array_replace(['user_id' => User::factory()->create()->id, 'title' => 'APIタイトル', 'author' => 'API著者', 'isbn' => '0123456789012', 'published_date' => '2099-01-02', 'genres' => [Genre::factory()->create()->id]], $changes);
+        return array_replace(['user_id' => $this->apiUser->id, 'title' => 'APIタイトル', 'author' => 'API著者', 'isbn' => '0123456789012', 'published_date' => '2099-01-02', 'genres' => [Genre::factory()->create()->id]], $changes);
     }
 
     private function snapshot(): array
     {
-        return collect(['users', 'books', 'genres', 'book_genre', 'reviews', 'favorites', 'review_likes'])->mapWithKeys(fn ($table) => [$table => DB::table($table)->orderBy('id')->get()->toJson()])->all();
+        return collect(['users', 'books', 'genres', 'book_genre', 'reviews', 'favorites', 'review_likes', 'notifications'])->mapWithKeys(fn ($table) => [$table => DB::table($table)->orderBy('id')->get()->toJson()])->all();
     }
 
     /** 成功時に変更できる書籍と紐付け以外の保存値を比較する。 */
@@ -74,7 +81,7 @@ class PublicBooksApiTest extends TestCase
     {
         $book = Book::findOrFail($id)->fresh();
         $expected = [];
-        foreach (['user_id', 'title', 'author', 'isbn', 'published_date', 'description', 'image_url'] as $field) {
+        foreach (['title', 'author', 'isbn', 'published_date', 'description', 'image_url'] as $field) {
             $value = $input[$field] ?? null;
             $expected[$field] = $value === '' ? null : $value;
         }
@@ -85,7 +92,7 @@ class PublicBooksApiTest extends TestCase
     }
 
     /** T-11-1〜4・8・12・17〜20 / AC-11-01・03：公開CRUDと権限移動、全レビューを元データで照合する。 */
-    public function test_public_crud_common_resource_and_web_owner_transfer(): void
+    public function test_authenticated_crud_common_resource_and_web_ownership(): void
     {
         $input = $this->input(['description' => '説明', 'image_url' => 'https://example.com/image.jpg']);
         $secondGenre = Genre::factory()->create();
@@ -118,24 +125,24 @@ class PublicBooksApiTest extends TestCase
         $this->assertBook($row, $input, $id, $expectedReviews, false);
         $newOwner = User::factory()->create();
         $oldOwner = User::find($input['user_id']);
-        $this->actingAs($oldOwner);
-        $input = array_replace($input, ['user_id' => $newOwner->id, 'title' => '登録者変更', 'author' => '更新著者', 'isbn' => '0000000000099', 'published_date' => '2088-12-31', 'description' => '更新後の説明', 'image_url' => 'http://example.com/updated.png', 'genres' => [$secondGenre->id]]);
+        $this->actingAs($oldOwner, 'web');
+        $input = array_replace($input, ['user_id' => $oldOwner->id, 'title' => '登録者変更', 'author' => '更新著者', 'isbn' => '0000000000099', 'published_date' => '2088-12-31', 'description' => '更新後の説明', 'image_url' => 'http://example.com/updated.png', 'genres' => [$secondGenre->id]]);
         $beforeUpdate = $this->snapshot();
         $updated = $this->putJson('/api/v1/books/'.$id, $input)->assertOk()->json('data');
         $this->assertSame($this->withoutBook($beforeUpdate, $id), $this->withoutBook($this->snapshot(), $id));
         $this->assertBook($updated, $input, $id, $expectedReviews);
         $this->assertSavedInput($id, $input);
         $before = $this->snapshot();
-        $this->get('/books/'.$id.'/edit')->assertForbidden();
+        $this->actingAs($newOwner, 'web')->get('/books/'.$id.'/edit')->assertForbidden();
         $this->put('/books/'.$id, $input)->assertForbidden();
         $this->delete('/books/'.$id)->assertForbidden();
         $this->assertSame($before, $this->snapshot());
-        $this->actingAs($newOwner)->get('/books/'.$id.'/edit')->assertOk();
+        $this->actingAs($oldOwner, 'web')->get('/books/'.$id.'/edit')->assertOk();
         $this->put('/books/'.$id, $input)->assertRedirect('/books/'.$id);
-        $webDelete = Book::factory()->for($newOwner)->create();
+        $webDelete = Book::factory()->for($oldOwner)->create();
         $this->delete('/books/'.$webDelete->id)->assertRedirect('/');
         $this->assertNull(Book::find($webDelete->id));
-        $this->actingAs($oldOwner)->deleteJson('/api/v1/books/'.$id)->assertNoContent()->assertContent('');
+        $this->actingAs($oldOwner, 'web')->deleteJson('/api/v1/books/'.$id)->assertNoContent()->assertContent('');
         $this->deleteJson('/api/v1/books/'.$id)->assertNotFound()->assertExactJson(['error' => '書籍が見つかりませんでした。']);
     }
 
@@ -227,7 +234,7 @@ class PublicBooksApiTest extends TestCase
     public static function integerShapes(): array
     {
         return [
-            ['user_id', 'string'], ['user_id', 'float'], ['user_id', 'boolean'],
+
             ['genres', 'string'], ['genres', 'float'], ['genres', 'boolean'],
         ];
     }
@@ -244,7 +251,7 @@ class PublicBooksApiTest extends TestCase
             $input['user_id'] = $user->id;
             $input['genres'] = [$genre->id];
         }
-        $book = Book::factory()->create();
+        $book = Book::factory()->for($this->apiUser)->create();
         $id = $field === 'user_id' ? $input['user_id'] : $input['genres'][0];
         $table = $field === 'user_id' ? 'users' : 'genres';
         $this->assertTrue(DB::table($table)->where('id', $id)->exists());
@@ -266,7 +273,7 @@ class PublicBooksApiTest extends TestCase
 
     public static function confirmedErrors(): array
     {
-        return [['title_required'], ['isbn_size'], ['isbn_duplicate'], ['missing_user'], ['genres_object'], ['published_date'], ['image_url'], ['genres_empty'], ['genres_missing'], ['genres_nonexistent']];
+        return [['title_required'], ['isbn_size'], ['isbn_duplicate'], ['genres_object'], ['published_date'], ['image_url'], ['genres_empty'], ['genres_missing'], ['genres_nonexistent']];
     }
 
     /** T-11-14・23：Q-05・19・22の確定文言を項目キーと文字列配列まで厳密比較する。 */
@@ -274,9 +281,9 @@ class PublicBooksApiTest extends TestCase
     public function test_confirmed_body_validation_messages(string $case): void
     {
         $input = $this->input();
-        $book = Book::factory()->create();
+        $book = Book::factory()->for($this->apiUser)->create();
         // 重複のPUT対象は、重複ISBNを持つ別書籍とは分ける。
-        $target = Book::factory()->create();
+        $target = Book::factory()->for($this->apiUser)->create();
         $expected = match ($case) {
             'title_required' => ['title' => ['タイトルは必須です。']],
             'isbn_size' => ['isbn' => ['ISBNは13桁で入力してください。']],
@@ -327,13 +334,13 @@ class PublicBooksApiTest extends TestCase
         return [[false], [true]];
     }
 
-    /** T-11-1・2：ゲストと別Web会員が全5経路を利用できる。 */
+    /** T-11-1・2：ゲストと別Web会員がBearerで全5経路を利用できる。 */
     #[DataProvider('subjects')]
     public function test_each_public_route_for_guest_and_web_member(bool $member): void
     {
         $input = $this->input();
         if ($member) {
-            $this->actingAs(User::factory()->create());
+            $this->actingAs(User::factory()->create(), 'web');
         }
         $created = $this->postJson('/api/v1/books', $input)->assertCreated()->json('data');
         $id = $created['id'];
@@ -377,7 +384,7 @@ class PublicBooksApiTest extends TestCase
     public static function invalidInputs(): array
     {
         return [
-            ['user_id', null], ['user_id', 999999999],
+
             ['title', null], ['title', []], ['title', str_repeat('あ', 256)], ['author', str_repeat('あ', 256)], ['author', []],
             ['description', str_repeat('あ', 5001)], ['description', []], ['image_url', []], ['image_url', 'ftp://example.com/a'], ['image_url', 'https://example.com/'.str_repeat('a', 236)],
             ['isbn', '123456789012'], ['isbn', '12345678901234'], ['isbn', 1234567890123], ['isbn', '１２３４５６７８９０１２３'], ['isbn', '123456789012x'],
@@ -391,7 +398,7 @@ class PublicBooksApiTest extends TestCase
     public function test_invalid_json_inputs_for_post_and_put(string $field, mixed $value): void
     {
         $input = $this->input();
-        $book = Book::factory()->create();
+        $book = Book::factory()->for($this->apiUser)->create();
         foreach (['POST' => '/api/v1/books', 'PUT' => '/api/v1/books/'.$book->id] as $method => $url) {
             $body = array_replace($input, [$field => $value]);
             $before = $this->snapshot();
@@ -416,7 +423,7 @@ class PublicBooksApiTest extends TestCase
         $beforeDuplicate = $this->snapshot();
         $this->putJson('/api/v1/books/'.$id, $duplicate)->assertUnprocessable()->assertJsonValidationErrors(['genres.0', 'genres.1']);
         $this->assertSame($beforeDuplicate, $this->snapshot());
-        foreach (['user_id', 'title', 'author', 'isbn', 'published_date', 'genres'] as $field) {
+        foreach (['title', 'author', 'isbn', 'published_date', 'genres'] as $field) {
             $body = $input;
             unset($body[$field]);
             foreach (['POST' => '/api/v1/books', 'PUT' => '/api/v1/books/'.$id] as $method => $url) {
@@ -475,9 +482,9 @@ class PublicBooksApiTest extends TestCase
     public function test_mid_sync_failure_rolls_back_all_seven_tables(string $method): void
     {
         $input = $this->input();
-        $book = Book::factory()->create();
+        $book = Book::factory()->for($this->apiUser)->create();
         $book->genres()->attach(Genre::factory()->create());
-        $unrelated = Book::factory()->create();
+        $unrelated = Book::factory()->for($this->apiUser)->create();
         $review = Review::factory()->for($unrelated)->create();
         User::find($input['user_id'])->favoriteBooks()->attach($unrelated);
         User::find($input['user_id'])->likedReviews()->attach($review);
@@ -491,6 +498,32 @@ class PublicBooksApiTest extends TestCase
         });
         $this->json($method, '/api/v1/books'.($method === 'PUT' ? '/'.$book->id : ''), $input)->assertStatus(500)->assertExactJson(['message' => '処理に失敗しました。時間をおいて再度お試しください。']);
         $this->assertTrue($injected);
+        $this->assertSame($before, $this->snapshot());
+    }
+
+    /** T-16-07：実削除とCASCADE完了後の障害で全業務8表を復元する。 */
+    public function test_delete_failure_after_cascade_restores_all_business_values(): void
+    {
+        $target = $this->createBusinessGraph();
+        $this->createBusinessGraph();
+        $this->withToken($target['user']->createToken('delete-rollback')->plainTextToken);
+        $before = $this->snapshot();
+        $this->assertBusinessTablesNotEmpty($before);
+        $observedDeletion = false;
+        Book::deleted(function (Book $book) use ($target, &$observedDeletion) {
+            if ($book->id !== $target['book']->id) {
+                return;
+            }
+            $this->assertFalse(DB::table('books')->where('id', $book->id)->exists());
+            foreach (['book_genre', 'reviews', 'favorites'] as $table) {
+                $this->assertFalse(DB::table($table)->where('book_id', $book->id)->exists(), $table.'のCASCADE未完了');
+            }
+            $this->assertFalse(DB::table('review_likes')->where('review_id', $target['review']->id)->exists());
+            $observedDeletion = true;
+            throw new \RuntimeException('本体・関連削除完了後の模擬障害');
+        });
+        $this->deleteJson('/api/v1/books/'.$target['book']->id)->assertStatus(500)->assertExactJson(['message' => '処理に失敗しました。時間をおいて再度お試しください。']);
+        $this->assertTrue($observedDeletion);
         $this->assertSame($before, $this->snapshot());
     }
 
@@ -514,6 +547,7 @@ class PublicBooksApiTest extends TestCase
             $user->likedReviews()->attach($review);
         }
         $id = $books[0]->id;
+        $this->withToken($user->createToken('delete-test')->plainTextToken);
         $before = $this->snapshot();
         $this->deleteJson('/api/v1/books/'.$id)->assertNoContent()->assertContent('');
         $after = $this->snapshot();
@@ -535,7 +569,7 @@ class PublicBooksApiTest extends TestCase
         $input = $this->input(['isbn' => '00000000000'.match ($case) {
             'user' => '11', 'genre' => '12', 'isbn' => '13', default => '14'
         }]);
-        $book = Book::factory()->create();
+        $book = Book::factory()->for($this->apiUser)->create();
         $beforeRefusal = null;
         app()->afterResolving(BookSaveRequest::class, function () use ($case, $input, &$beforeRefusal) {
             if ($case === 'user') {
@@ -552,8 +586,8 @@ class PublicBooksApiTest extends TestCase
             $beforeRefusal = $this->snapshot();
         });
         $url = $method === 'POST' ? '/api/v1/books' : '/api/v1/books/'.$book->id;
-        $response = $this->json($method, $url, $input)->assertStatus($case === 'unexpected' ? 500 : 422);
-        if ($case !== 'unexpected') {
+        $response = $this->json($method, $url, $input)->assertStatus($case === 'unexpected' ? 500 : ($case === 'user' ? 401 : 422));
+        if (! in_array($case, ['unexpected', 'user'], true)) {
             $response->assertJsonValidationErrors(match ($case) {
                 'user' => 'user_id', 'genre' => 'genres.0', default => 'isbn'
             });

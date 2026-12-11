@@ -1,5 +1,7 @@
 <?php
 
+use App\Models\User;
+
 return [
 
     /*
@@ -36,6 +38,7 @@ return [
     */
 
     'guards' => [
+        'sanctum' => ['driver' => 'sanctum', 'provider' => 'users'],
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
@@ -62,7 +65,7 @@ return [
     'providers' => [
         'users' => [
             'driver' => 'eloquent',
-            'model' => App\Models\User::class,
+            'model' => User::class,
         ],
 
         // 'users' => [
