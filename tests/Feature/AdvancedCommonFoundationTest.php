@@ -231,8 +231,8 @@ class AdvancedCommonFoundationTest extends TestCase
         $memberDom = $this->createDomXPath($this->get(route('books.index'))->assertOk());
         foreach ($routes as $name => $path) {
             $this->assertSame(2, $memberDom->query('//nav//a[@href="'.route($name).'"]')->length);
-            if ($name === 'reports.index') {
-                $this->get($path)->assertOk()->assertViewIs('reports.index');
+            if (in_array($name, ['reports.index', 'reading-plans.index'], true)) {
+                $this->get($path)->assertOk()->assertViewIs($name);
             } else {
                 $this->get($path)->assertStatus(503)->assertSee('Service Unavailable');
             }

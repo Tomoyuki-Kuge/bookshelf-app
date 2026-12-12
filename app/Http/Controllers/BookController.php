@@ -4,6 +4,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Actions\DeleteBookReadingPlans;
 use App\Http\Requests\BookIndexRequest;
 use App\Http\Requests\BookRequest;
 use App\Models\Book;
@@ -110,7 +111,7 @@ class BookController extends Controller
         DB::transaction(function () use ($book) {
             $current = Book::whereKey($book->id)->lockForUpdate()->firstOrFail();
             $this->authorize('delete', $current);
-            $current->delete();
+            app(DeleteBookReadingPlans::class)->execute($current);
         });
 
         return redirect()->route('books.index')->with('success', '書籍を削除しました。');

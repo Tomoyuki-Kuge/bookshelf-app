@@ -6,12 +6,14 @@ use App\Http\Controllers\BookIsbnController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GenreController;
 use App\Http\Controllers\RankingController;
+use App\Http\Controllers\ReadingPlanController;
 use App\Http\Controllers\RegisteredUserController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\ReviewLikeController;
 use App\Models\Book;
 use App\Models\Genre;
+use App\Models\ReadingPlan;
 use App\Models\Review;
 use Illuminate\Support\Facades\Route;
 use Laravel\Fortify\Http\Controllers\AuthenticatedSessionController;
@@ -30,6 +32,11 @@ Route::bind('genre', function (string $value) {
     abort_unless(preg_match('/\A[0-9]+\z/D', $value), 404);
 
     return Genre::findOrFail($value);
+});
+Route::bind('reading_plan', function (string $value) {
+    abort_unless(preg_match('/\A[0-9]+\z/D', $value), 404);
+
+    return ReadingPlan::findOrFail($value);
 });
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisteredUserController::class, 'create'])->name('register');
@@ -66,6 +73,12 @@ Route::get('/reports', [ReportController::class, 'index'])->middleware('auth')->
 
 // 後続Issueで実機能へ置き換えるまで、認証済み利用者へ標準503を返す。
 Route::middleware('auth')->group(function () {
-    Route::get('/reading-plans', fn () => abort(503))->name('reading-plans.index');
+    Route::get('/reading-plans', [ReadingPlanController::class, 'index'])->name('reading-plans.index');
+    Route::get('/reading-plans/create', [ReadingPlanController::class, 'create'])->name('reading-plans.create');
+    Route::post('/reading-plans', [ReadingPlanController::class, 'store'])->name('reading-plans.store');
+    Route::get('/reading-plans/{reading_plan}/edit', [ReadingPlanController::class, 'edit'])->middleware('can:update,reading_plan')->name('reading-plans.edit');
+    Route::put('/reading-plans/{reading_plan}', [ReadingPlanController::class, 'update'])->middleware('can:update,reading_plan')->name('reading-plans.update');
+    Route::post('/reading-plans/{reading_plan}/complete', [ReadingPlanController::class, 'complete'])->middleware('can:update,reading_plan')->name('reading-plans.complete');
+    Route::delete('/reading-plans/{reading_plan}', [ReadingPlanController::class, 'destroy'])->middleware('can:delete,reading_plan')->name('reading-plans.destroy');
     Route::get('/notifications', fn () => abort(503))->name('notifications.index');
 });
