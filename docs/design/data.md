@@ -1,6 +1,6 @@
 # データ設計
 
-作成日: 2026-11-14 / S12反映日: 2026-11-15 / 最終整理日: 2026-12-10
+作成日: 2026-11-14 / S12反映日: 2026-11-15 / 最終整理日: 2026-12-12
 
 ## 範囲・根拠
 
@@ -319,18 +319,30 @@ downはどちらかの列にNULLがある場合、両列の変更前に明示的
 
 根拠: AF-05・AQ-08、2026-11-28・29ユーザー指示。集計元はログイン利用者本人が投稿したreviews。各SQLの `:user_id` は認証情報からバインドする。本人の全期間レビューを、表示時点の書籍・ジャンルとともに毎回再集計する（AQ-08-05・06）。集計履歴・保存列・期間指定を追加しない。変更・削除後は次回結果へ反映する。
 
+### Issue #34の集計方式補足（2026-12-12）
+
+ユーザーの「issueの更新と設計書の補足」依頼により、確定済みのAF-05・AQ-08-01〜06を満たす方式を補足する。文書補足後、同日のユーザー「実装お願いします」により、この方式と補足済み計画の採用・実装着手の承認を受領した。検証完了とは区別する。従来のSQL例のAVG・HAVING・ORDER BY・LIMITによる選抜を、SQLの合計・件数取得とPHPの正確な比較へ更新する。平均という業務上の意味や順位条件は変更しない。
+
+- Webのauthミドルウェアを維持し、ReportControllerが認証利用者を取得して集計クラスへ渡す。集計クラスはQuery Builderで基本サマリー・評価分布・書籍別・ジャンル別を分離して取得し、Collection等でSC-14の表示用データへ変換する。送信user_id・期間条件から集計主体や対象を変更しない。
+- 基本サマリー・評価分布はreviewsだけを対象にし、書籍集計にもbook_genreをJOINしない。所属ジャンルへ展開するのはジャンル集計だけとする。レビュー全行をPHPへ展開せず、DBで集約する。
+- MySQLの整数AVGの有限桁では、異なる平均が同値になったり、4未満が4へ丸められたりするため、選抜・順位には評価合計Sと件数Nを使用する。書籍の対象判定はS >= 4×N（N > 0）、平均比較はS_A×N_BとS_B×N_Aの比較で行い、等しい場合だけ件数降順→対象ID昇順とする。PHPの通常整数乗算や浮動小数点の比較ではなく、導入済みbrick/math 0.12.3のBigIntegerで整数文字列を扱う。
+- 両TOP5とも全候補の正確な比較後に最大5件を選び、キーを0から振り直す。SQLの有限桁AVG・表示値・事前LIMITで候補を選ばない。書籍B件・ジャンルG件の候補に対し、取得メモリO(B+G)、比較O(B log B + G log G)を見込む。大規模性能は未測定であり、DB内選抜の最適化・索引追加・キャッシュは今回の範囲外とする。
+- 平均の表示値はBigRationalの合計／件数から変換し、DBの有限桁AVGを経由しない。書籍の星は有理数からHALF_UPで小数0桁に丸めた整数とする。基本サマリー・ジャンル平均の小数1桁表示は既存Bladeへ渡す数値に変換し、表示結果を選抜・順位へ戻さない。0件の平均はnullを渡し、既存Bladeの「-」分岐を使う。
+
+根拠はAQ-08の確定回答、[既存ランキングの精度上の制約と依存](#評価ランキングの集計と比較)、composer.lockと導入済みvendor/brick/math/src/BigInteger.php・BigRational.php・RoundingMode.php。追加パッケージ・依存更新は行わない。以下のSQLは取得の設計例で、今回DBで実行・検証した結果ではない。
+
 ### 基本サマリー
 
 ```sql
 SELECT
     COUNT(*) AS total_reviews,
     COUNT(DISTINCT book_id) AS books_read,
-    AVG(rating) AS average_rating
+    SUM(rating) AS rating_sum
 FROM reviews
 WHERE user_id = :user_id;
 ```
 
-同じ本への複数投稿は総レビュー数にすべて含め、読了冊数だけbook_idの重複を除く。読書計画のcompleted件数や本人が登録したbooksの件数へ置き換えない。book_genreとのJOINは行わず、複数ジャンルによる水増しを防ぐ。0件時のSQL結果は件数0・平均NULL。画面の「-」への対応は[SC-14](screens.md#sc-14-マイ読書レポート)を参照し、SQLの未評価を平均0点として順位へ戻さない。
+同じ本への複数投稿は総レビュー数にすべて含め、読了冊数だけbook_idの重複を除く。平均はrating_sum／total_reviewsで本人全レビューのAVGと同じ意味になる。読書計画のcompleted件数や本人が登録したbooksの件数へ置き換えない。book_genreとのJOINは行わず、複数ジャンルによる水増しを防ぐ。0件時のSQL結果は件数0・合計NULLであり、除算せず表示用平均をnullとする。画面の「-」への対応は[SC-14](screens.md#sc-14-マイ読書レポート)を参照し、未評価を平均0点として集計に戻さない。
 
 ### 評価分布
 
@@ -342,49 +354,44 @@ GROUP BY rating
 ORDER BY rating;
 ```
 
-評価は既存の整数1〜5。結果を表示用の1〜5の区分へ対応付け、投稿がない区分も件数0で用意する。総件数は基本サマリーのtotal_reviewsと一致する。特定の本の最新レビュー1件へ絞る処理は入れない。
+評価は既存の整数1〜5。結果を表示用の1〜5の区分へ対応付け、投稿がない区分も整数の件数0で用意する。総件数は基本サマリーのtotal_reviewsと一致する。特定の本の最新レビュー1件へ絞る処理は入れない。
 
 ### 高評価書籍TOP5
 
 ```sql
 SELECT b.id, b.title, b.author, b.image_url,
-       scored.average_rating, scored.review_count
+       scored.rating_sum, scored.review_count
 FROM books AS b
 JOIN (
-    SELECT book_id, AVG(rating) AS average_rating,
+    SELECT book_id, SUM(rating) AS rating_sum,
            COUNT(*) AS review_count
     FROM reviews
     WHERE user_id = :user_id
     GROUP BY book_id
-    HAVING AVG(rating) >= 4
-) AS scored ON scored.book_id = b.id
-ORDER BY scored.average_rating DESC, scored.review_count DESC, b.id ASC
-LIMIT 5;
+) AS scored ON scored.book_id = b.id;
 ```
 
-本人の全レビューから書籍単位の平均を求め、集計後の平均4以上で絞る。集計前にratingが4未満のレビューを除かない。GROUP BY後にbooksの表示情報を接続することで、同じ本を重複掲載せず、MySQLのONLY_FULL_GROUP_BYにも沿う構造とする。
+本人の全レビューから書籍単位の合計・件数を求め、集計後に正確な平均4以上で絞る。集計前にratingが4未満のレビューを除かない。GROUP BY後にbooksの表示情報を接続することで、同じ本を重複掲載せず、MySQLのONLY_FULL_GROUP_BYにも沿う構造とする。
 
-判定・順位には未丸めのAVGを使い、平均降順→本人のレビュー件数降順→書籍ID昇順で最大5件を選ぶ（AQ-08-01・02）。星へ変換した値を順位へ戻さない。表示変換は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
+[上記の比較方式](#issue-34の集計方式補足2026-12-12)により未丸め平均降順→本人のレビュー件数降順→書籍ID昇順で最大5件を選ぶ（AQ-08-01・02）。星へ変換した値を順位へ戻さない。表示変換は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
 
 ### ジャンル別評価傾向TOP5
 
-本人のレビューを対象にジャンル別の平均・件数を求め、平均の高い順で最大5件とする。AQ-08-03の回答に従い、1件のレビューを各所属ジャンルへ1件ずつ計上する。
+本人のレビューを対象にジャンル別の合計・件数を求め、正確な平均の高い順で最大5件とする。AQ-08-03の回答に従い、1件のレビューを各所属ジャンルへ1件ずつ計上する。
 
 ```sql
-SELECT g.id, g.name, AVG(r.rating) AS average_rating,
+SELECT g.id, g.name, SUM(r.rating) AS rating_sum,
        COUNT(*) AS review_count
 FROM reviews AS r
 JOIN book_genre AS bg ON bg.book_id = r.book_id
 JOIN genres AS g ON g.id = bg.genre_id
 WHERE r.user_id = :user_id
-GROUP BY g.id, g.name
-ORDER BY average_rating DESC, review_count DESC, g.id ASC
-LIMIT 5;
+GROUP BY g.id, g.name;
 ```
 
-件数はレビュー投稿数であり、書籍数ではない。book_genreのUNIQUE(book_id, genre_id)を前提に、同じレビューを同一ジャンルへ二重に数えない。複数ジャンル間では同じレビューをそれぞれ数えるため、ジャンル別件数の合計は総レビュー数を超え得る。書籍平均を再平均する方式へ変更しない。同点はレビュー件数降順→ジャンルID昇順（AQ-08-02）。0件表示は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
+件数はレビュー投稿数であり、書籍数ではない。book_genreのUNIQUE(book_id, genre_id)を前提に、同じレビューを同一ジャンルへ二重に数えない。複数ジャンル間では同じレビューをそれぞれ数えるため、ジャンル別件数の合計は総レビュー数を超え得る。書籍平均を再平均する方式へ変更しない。同点はレビュー件数降順→ジャンルID昇順（AQ-08-02）。書籍の平均4以上条件をジャンルへ適用しない。0件表示は[SC-14](screens.md#sc-14-マイ読書レポート)を参照する。
 
-SQLの列名は集計用とし、[SC-14のレポート画面](screens.md#sc-14-マイ読書レポート)の `$stats` 内の `summary`・`rating_distribution`・`top_rated_books`・`genre_ratings` へ対応付ける。評価分布は値を1〜5の順に並べた0始まりのCollection、高評価書籍の `rating` は表示用の整数、ジャンルの `count` はreview_countから対応させる。SELECTのAVGと画面の星数を同じ意味の列として使わない。SQL例は設計であり、今回DBで実行・検証した結果ではない。
+SQLの列名は集計用とし、[SC-14のレポート画面](screens.md#sc-14-マイ読書レポート)の `$stats` 内の `summary`・`rating_distribution`・`top_rated_books`・`genre_ratings` へ対応付ける。評価分布は値を1〜5の順に並べた0始まりのCollection、高評価書籍の `rating` は表示用の整数、ジャンルの `count` はreview_countから整数へ対応させる。基本統計の件数・冊数も整数とし、両TOP5は連続キーのリストにする。SQLの合計・件数と、画面の平均・星数を別の値として扱う。
 
 ## 外部キーと親削除時の動作
 
