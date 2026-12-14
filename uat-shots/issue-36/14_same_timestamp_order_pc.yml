@@ -1,0 +1,70 @@
+- generic [ref=f1e2]:
+  - navigation [ref=f1e3]:
+    - generic [ref=f1e5]:
+      - generic [ref=f1e6]:
+        - link [ref=f1e8] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f1e11]:
+          - link "書籍一覧" [ref=f1e12] [cursor=pointer]:
+            - /url: /
+          - link "ランキング" [ref=f1e13] [cursor=pointer]:
+            - /url: /ranking
+          - link "書籍登録" [ref=f1e14] [cursor=pointer]:
+            - /url: /books/create
+          - link "お気に入り" [ref=f1e15] [cursor=pointer]:
+            - /url: /favorites
+          - link "ジャンル管理" [ref=f1e16] [cursor=pointer]:
+            - /url: /genres
+          - link "マイレポート" [ref=f1e17] [cursor=pointer]:
+            - /url: /reports
+          - link "読書計画" [ref=f1e18] [cursor=pointer]:
+            - /url: /reading-plans
+      - generic [ref=f1e19]:
+        - link "4" [ref=f1e20] [cursor=pointer]:
+          - /url: ""
+        - button "同日時確認利用者" [ref=f1e26] [cursor=pointer]
+  - banner [ref=f1e31]:
+    - heading "通知一覧" [level=2] [ref=f1e33]
+  - main [ref=f1e34]:
+    - list [ref=f1e38]:
+      - listitem [ref=f1e39]:
+        - generic [ref=f1e40]:
+          - generic [ref=f1e45]:
+            - generic [ref=f1e46]:
+              - generic [ref=f1e47]: 未読
+              - paragraph [ref=f1e48]: 新しい日時 ID001
+            - paragraph [ref=f1e49]: "作成日時(UTC): 2026-12-02 12:00:00 / UUID: 00000000-0000-4000-8000-000000000001"
+            - paragraph [ref=f1e50]: 1 week ago
+          - button "既読にする" [ref=f1e53] [cursor=pointer]
+      - listitem [ref=f1e54]:
+        - generic [ref=f1e60]:
+          - paragraph [ref=f1e62]: 同日時 ID009
+          - paragraph [ref=f1e63]: "作成日時(UTC): 2026-12-01 12:00:00 / UUID: 00000000-0000-4000-8000-000000000009"
+          - paragraph [ref=f1e64]: 1 week ago
+      - listitem [ref=f1e65]:
+        - generic [ref=f1e66]:
+          - generic [ref=f1e71]:
+            - generic [ref=f1e72]:
+              - generic [ref=f1e73]: 未読
+              - paragraph [ref=f1e74]: 同日時 ID005
+            - paragraph [ref=f1e75]: "作成日時(UTC): 2026-12-01 12:00:00 / UUID: 00000000-0000-4000-8000-000000000005"
+            - paragraph [ref=f1e76]: 1 week ago
+          - button "既読にする" [ref=f1e79] [cursor=pointer]
+      - listitem [ref=f1e80]:
+        - generic [ref=f1e81]:
+          - generic [ref=f1e86]:
+            - generic [ref=f1e87]:
+              - generic [ref=f1e88]: 未読
+              - paragraph [ref=f1e89]: 同日時 ID002
+            - paragraph [ref=f1e90]: "作成日時(UTC): 2026-12-01 12:00:00 / UUID: 00000000-0000-4000-8000-000000000002"
+            - paragraph [ref=f1e91]: 1 week ago
+          - button "既読にする" [ref=f1e94] [cursor=pointer]
+      - listitem [ref=f1e95]:
+        - generic [ref=f1e96]:
+          - generic [ref=f1e101]:
+            - generic [ref=f1e102]:
+              - generic [ref=f1e103]: 未読
+              - paragraph [ref=f1e104]: 古い日時 ID099
+            - paragraph [ref=f1e105]: "作成日時(UTC): 2026-11-30 12:00:00 / UUID: 00000000-0000-4000-8000-000000000099"
+            - paragraph [ref=f1e106]: 2 weeks ago
+          - button "既読にする" [ref=f1e109] [cursor=pointer]

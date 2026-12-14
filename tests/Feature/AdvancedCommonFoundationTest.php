@@ -213,7 +213,7 @@ class AdvancedCommonFoundationTest extends TestCase
         $this->assertNull((new BookResource($unsaved))->resolve()['published_date']);
     }
 
-    /** AC-13-01 / T-13-04：両ナビのリンクと仮経路の認証・標準503を確認する。 */
+    /** AC-13-01 / T-13-04：両ナビのリンクと接続済み経路の認証を確認する。 */
     public function test_t_13_04_navigation_and_temporary_routes_require_authentication(): void
     {
         $routes = ['reports.index' => '/reports', 'reading-plans.index' => '/reading-plans', 'notifications.index' => '/notifications'];
@@ -231,11 +231,7 @@ class AdvancedCommonFoundationTest extends TestCase
         $memberDom = $this->createDomXPath($this->get(route('books.index'))->assertOk());
         foreach ($routes as $name => $path) {
             $this->assertSame(2, $memberDom->query('//nav//a[@href="'.route($name).'"]')->length);
-            if (in_array($name, ['reports.index', 'reading-plans.index'], true)) {
-                $this->get($path)->assertOk()->assertViewIs($name);
-            } else {
-                $this->get($path)->assertStatus(503)->assertSee('Service Unavailable');
-            }
+            $this->get($path)->assertOk()->assertViewIs($name);
         }
     }
 

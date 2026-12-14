@@ -1,0 +1,63 @@
+{
+  "created_at_timezone": "UTC",
+  "insertion_order_suffixes": [
+    "002",
+    "099",
+    "009",
+    "001",
+    "005",
+    "088"
+  ],
+  "owner_display_order_suffixes": [
+    "001",
+    "009",
+    "005",
+    "002",
+    "099"
+  ],
+  "foreign_suffix": "088",
+  "notifications": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "created_at": "2026-12-02 12:00:00",
+      "read_at": null,
+      "recipient": "owner",
+      "title": "新しい日時 ID001"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "created_at": "2026-12-01 12:00:00",
+      "read_at": null,
+      "recipient": "owner",
+      "title": "同日時 ID002"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "created_at": "2026-12-01 12:00:00",
+      "read_at": null,
+      "recipient": "owner",
+      "title": "同日時 ID005"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "created_at": "2026-12-01 12:00:00",
+      "read_at": "2026-12-03 12:00:00",
+      "recipient": "owner",
+      "title": "同日時 ID009"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000088",
+      "created_at": "2026-12-01 12:00:00",
+      "read_at": null,
+      "recipient": "other",
+      "title": "他人専用 ID088"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000099",
+      "created_at": "2026-11-30 12:00:00",
+      "read_at": null,
+      "recipient": "owner",
+      "title": "古い日時 ID099"
+    }
+  ]
+}

@@ -14,6 +14,7 @@ use Illuminate\Foundation\Exceptions\RegisterErrorViewPaths;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Str;
 use Psr\Http\Message\ResponseInterface;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
@@ -80,6 +81,33 @@ class RealHttpCsrfTest extends TestCase
             $loginToken = $this->token($this->request($loginClient, 'GET', '/login'));
             $this->assertSame(302, $this->request($loginClient, 'POST', '/login', $credentials + ['_token' => $loginToken])->getStatusCode());
             $this->assertSame(200, $this->request($loginClient, 'GET', '/books/create')->getStatusCode());
+            // T-19-06：通常HTTPで通知のCSRFと本人関連による対象解決を検証する。
+            $notificationIds = [];
+            foreach (['own', 'foreign', 'morph'] as $kind) {
+                $id = (string) Str::uuid();
+                $notificationIds[$kind] = $id;
+                DB::table('notifications')->insert(['id' => $id, 'type' => 'test', 'notifiable_type' => $kind === 'morph' ? Book::class : User::class, 'notifiable_id' => $kind === 'foreign' ? $user->id + 100000 : $user->id, 'data' => json_encode(['title' => '通常HTTP通知']), 'read_at' => null, 'created_at' => now(), 'updated_at' => now()]);
+            }
+            try {
+                $token = $this->token($this->request($client, 'GET', '/notifications'));
+                foreach ([[], ['_token' => 'invalid']] as $input) {
+                    $before = $this->snapshot();
+                    $this->assertSame(419, $this->request($client, 'POST', '/notifications/'.$notificationIds['own'].'/read', $input)->getStatusCode());
+                    $this->assertSame($before, $this->snapshot());
+                }
+                foreach (['foreign', 'morph'] as $kind) {
+                    $before = $this->snapshot();
+                    $this->assertSame(404, $this->request($client, 'POST', '/notifications/'.$notificationIds[$kind].'/read', ['_token' => $token, 'user_id' => $user->id + 100000])->getStatusCode());
+                    $this->assertSame($before, $this->snapshot());
+                }
+                $response = $this->request($client, 'POST', '/notifications/'.$notificationIds['own'].'/read', ['_token' => $token]);
+                $this->assertSame(302, $response->getStatusCode());
+                $this->assertStringEndsWith('/notifications', $response->getHeaderLine('Location'));
+                $this->assertNotNull(DB::table('notifications')->where('id', $notificationIds['own'])->value('read_at'));
+                $this->assertStringContainsString('通知を既読にしました。', (string) $this->request($client, 'GET', '/notifications')->getBody());
+            } finally {
+                DB::table('notifications')->whereIn('id', $notificationIds)->delete();
+            }
             $token = $this->token($this->request($client, 'GET', '/genres/create'));
             $this->assertSame(302, $this->request($client, 'POST', '/genres', ['name' => $genreName, '_token' => $token])->getStatusCode());
             $genre = Genre::where('name', $genreName)->firstOrFail();
@@ -177,7 +205,7 @@ class RealHttpCsrfTest extends TestCase
 
     private function snapshot(): array
     {
-        return collect(['users', 'books', 'genres', 'book_genre', 'reviews', 'favorites', 'review_likes'])
+        return collect(['users', 'books', 'genres', 'book_genre', 'reviews', 'favorites', 'review_likes', 'notifications', 'reading_plans', 'personal_access_tokens'])
             ->mapWithKeys(fn ($table) => [$table => DB::table($table)->orderBy('id')->get()->toJson()])->all();
     }
 
