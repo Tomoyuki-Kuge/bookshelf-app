@@ -206,6 +206,16 @@ User／BookからreadingPlans、ReadingPlanからuser／bookを関連付ける�
 
 期日変更履歴・期限切れ日専用列・集計保存列は追加しない。通知との削除単位は[behavior.md](behavior.md#通知の既読と削除)を参照する。
 
+#### Issue #35の物理方式案（2026-12-13）
+
+2026-12-13のユーザー「実装お願いします」により、本節の方式・検証計画への採用と実装着手を承認された。以下の提案・採用待ちの表現は文書補足時点の履歴であり、現在は採用済みとして実装・検証する。検証完了は別途結果を記録する。
+
+T8の8列と既存の型案をそのままMigrationへ対応させる案を推奨する。user_id／book_idは符号なしBIGINTのFKとし、両方をON DELETE CASCADEとする。book_idのCASCADEはQA確定、user_idのCASCADE・列型の具体化は開発側提案として区別する。statusはvarchar(20)でアプリ作成時にin_progressを設定し、DBのenum型や追加列は設けない。
+
+索引はINDEX(user_id, status)、INDEX(status, target_date)、FK用INDEX(book_id)を採用する案とする。前者は本人・状態取得と重複候補検索、後者は後続日次処理に使う。user_id先頭の複合索引がFK要件を満たすため、同じ目的の単独user_id索引を重ねない。最終DDLはMySQL 8.4で照合し、既存表の再作成を行わない。
+
+UNIQUE(user_id, book_id)は付けず、進行中重複は[保存・排他方式案](behavior.md#issue-35の保存排他方式案2026-12-13)で制御する。状態履歴の複数保存を妨げる一意制約や、QA指定の8列を超える生成列は追加しない。方式採用・実装着手は上記の承認記録に従い、検証結果は実施後に記録する。
+
 ### T9 `notifications`（追加・Laravel標準DB通知）
 
 根拠: S11 DR10、AF-08、2026-11-29ユーザー指示。インストール済みLaravelの `notifications.stub`・DatabaseNotification・数値morphsの標準構造に合わせる。Userは既存のNotifiableを利用し、独自の通知表・既読フラグ列を重ねて作らない。

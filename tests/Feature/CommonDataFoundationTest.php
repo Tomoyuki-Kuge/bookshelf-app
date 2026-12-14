@@ -227,7 +227,7 @@ class CommonDataFoundationTest extends TestCase
             }
         }
         // 存在しない親の拒否に加え、削除・参照ID更新時の制約も照合する。
-        $constraints = DB::select('SELECT DELETE_RULE, UPDATE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE()');
+        $constraints = DB::select("SELECT DELETE_RULE, UPDATE_RULE FROM information_schema.REFERENTIAL_CONSTRAINTS WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME IN ('books', 'book_genre', 'reviews', 'favorites', 'review_likes')");
         $this->assertCount(9, $constraints);
         $this->assertSame(8, collect($constraints)->where('DELETE_RULE', 'CASCADE')->count());
         $this->assertSame(1, collect($constraints)->where('DELETE_RULE', 'RESTRICT')->count());

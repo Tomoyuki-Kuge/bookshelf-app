@@ -4,6 +4,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Actions\DeleteBookReadingPlans;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Api\BookIndexRequest;
 use App\Http\Requests\Api\BookSaveRequest;
@@ -74,7 +75,7 @@ class BookController extends Controller
             $this->lockPrincipal($request);
             $target = Book::whereKey($book->id)->lockForUpdate()->firstOrFail();
             $this->authorize('delete', $target);
-            $target->delete();
+            app(DeleteBookReadingPlans::class)->execute($target);
         });
 
         return response()->noContent();
