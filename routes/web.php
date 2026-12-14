@@ -5,6 +5,7 @@ use App\Http\Controllers\BookController;
 use App\Http\Controllers\BookIsbnController;
 use App\Http\Controllers\FavoriteController;
 use App\Http\Controllers\GenreController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\RankingController;
 use App\Http\Controllers\ReadingPlanController;
 use App\Http\Controllers\RegisteredUserController;
@@ -71,7 +72,7 @@ Route::get('/ranking', [RankingController::class, 'index'])->name('ranking.index
 
 Route::get('/reports', [ReportController::class, 'index'])->middleware('auth')->name('reports.index');
 
-// 後続Issueで実機能へ置き換えるまで、認証済み利用者へ標準503を返す。
+// 会員向けの読書計画と本人宛て通知を接続する。
 Route::middleware('auth')->group(function () {
     Route::get('/reading-plans', [ReadingPlanController::class, 'index'])->name('reading-plans.index');
     Route::get('/reading-plans/create', [ReadingPlanController::class, 'create'])->name('reading-plans.create');
@@ -80,5 +81,6 @@ Route::middleware('auth')->group(function () {
     Route::put('/reading-plans/{reading_plan}', [ReadingPlanController::class, 'update'])->middleware('can:update,reading_plan')->name('reading-plans.update');
     Route::post('/reading-plans/{reading_plan}/complete', [ReadingPlanController::class, 'complete'])->middleware('can:update,reading_plan')->name('reading-plans.complete');
     Route::delete('/reading-plans/{reading_plan}', [ReadingPlanController::class, 'destroy'])->middleware('can:delete,reading_plan')->name('reading-plans.destroy');
-    Route::get('/notifications', fn () => abort(503))->name('notifications.index');
+    Route::get('/notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'read'])->name('notifications.read');
 });
