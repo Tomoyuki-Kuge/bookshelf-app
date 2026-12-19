@@ -1,67 +1,68 @@
 ## 概要と背景
 
-資料指定の書籍所有者・レビューのランダム化と6計画を投入し、固定32レビューに依存するいいねの対応を見直す。
+応用の着手順8/9・実装単位20。S9行11〜13に従い、書籍所有者とレビューをランダム化し、指定の読書計画6件を投入する。前提は[#35](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/35)、通知生成・日次結合は#38。
 
-- 応用の着手順: 8 / 9（実装単位20。基本1〜12は履歴として保持）
-- 対象: S9行11〜13、AF-05〜07の確認データ
-- 現状（2026-11-29のローカル確認）: BookSeederはUser::first()、ReviewSeederは固定32件、ReviewLikeSeeder／SeedReferencesは固定レビュー照合に依存する。ReadingPlanSeederはない。
-- 実装の前提: [#35](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/35)（応用6／実装単位18）
-- 確認時期・データ準備: 初回投入は既存データを破棄しない隔離した検証用DBで確認する。日次処理は不要で、D-3進行中がそのまま残る初期状態を確認する。Seeder実行を本Issue作成時に行うものではない。
-- 設計: [features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)、[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)、[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)
+2026-12-19に現行QAへ本文を同期し、ユーザーの対象限定修正依頼・設計補足依頼と、その後の「では実装お願いします」により補足済み計画・方式を採用して残りを実装した。
 
-2026-11-29のユーザー承認による9件のIssue登録。未回答AQの推奨案を採用したものではなく、実装・検証の完了も示さない。新規AC／Tはローカルのacceptance.md・test_case.mdへ追記した原文で、文書差分は本登録時点で未コミット・未push。本文に下記の確認項目を収録する。
+### 現在の進捗
+
+- `issue-37-advanced-seeders`のローカル変更として実装・自動検証済み。未コミット・未pushで、mainへの文書リンクは今回の未公開差分を反映済みではない。Issueはopenを維持する。
+- BookSeederは全利用者から新規所有者をランダム選択。ISBNのfirstOrCreate・既存値と所有者保持・指定ジャンルsyncを維持する。
+- ReviewSeederは指定11冊それぞれ2〜4件、指定5利用者から本ごとに重複なしで選出、評価1〜5と指定評価別14コメントでcreateする。初回総数は22〜44件で固定32件ではない。
+- ReviewSeederが実際に作成したIDだけをDatabaseSeeder内のローカル変数からReviewLikeSeederへ渡す。ID一覧以外の全件再検索や固定本文照合は行わず、通常投稿・前回投入レビュー・既存いいねは変更しない。投稿者以外の指定利用者順から対象位置%4人をsyncWithoutDetachingする。対象未指定の単独Like実行は書き込み前に依存不足として拒否する。
+- ReadingPlanSeederは山田・鈴木のemailと指定先頭6冊のISBNを全件検査し、開始時のTokyo基準日から指定6件をcreateする。期日はdateのまま、完了日時は日本時間D−5日00:00をUTC保存。主キーを固定しない。
+- 再実行はレビュー22〜44件・計画6件を追加。既存データの削除・初回件数への復元を加えず、全体／個別transactionと書き込み前の依存検査を維持する。既存6Seederの後にReadingPlanを実行する。
 
 ## 受け入れ条件（AC）
 
-[acceptance.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/acceptance.md)の実装単位20へ追加した原文。すべて未確認とし、未回答条件と後続依存は下記の確認事項・検証へ分ける。
+[acceptance.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/acceptance.md)の単位20と同期。PC／モバイルの確認範囲を分ける。
 
-- [ ] AC-20-01: 応用初期データの初回投入後に書籍一覧・詳細を開くと、指定11冊の書籍情報と、各書籍2〜4件のレビューが表示される。
+- [x] AC-20-01: 応用初期データの初回投入後に書籍一覧・詳細を開くと、指定11冊の書籍情報と、各書籍2〜4件のレビューが表示される。
 - [ ] AC-20-02: 山田太郎で計画一覧を開くと、基準日から3日後・当日・3日前・7日後の進行中4件と、期日10日前・完了日5日前の完了1件が、それぞれ別の書籍として表示される。
 - [ ] AC-20-03: 鈴木花子で計画一覧を開くと期日5日後の進行中1件が表示され、山田太郎からその計画の編集URLへ直接アクセスすると403で拒否される。
 
-確認時期: 初回投入は既存データを破棄しない隔離した検証用DBで確認する。日次処理は不要で、D-3進行中がそのまま残る初期状態を確認する。Seeder実行を本Issue作成時に行うものではない。
+確認方法・残件: Asia/Tokyo基準の初回投入を隔離した検証環境で確認し、DBを破棄しない。日次処理前のD−3進行中はバッチ用初期状態。再実行は追加・初回件数復元なしという[確定運用](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/README.md#要件定義書外の決定事項)をT-20-06で確認する。
 
-## スコープの切り分け
+2026-12-19のPC／モバイルUATでAC-20-01を確認。AC-20-02・03はPCで確認済みだが、モバイル計画表の完了日・状態列等の右側切れを維持する。03のモバイル403は追加アカウント表示待ちのタイムアウトにより未確認（エラー）。02・03のチェックは未完了を維持し、[検証記録](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/uat-shots/issue-37/README.md)で範囲を区別する。
 
-### 今回の実装範囲
+テスト観点: [単位20](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)（T-20-01〜T-20-07）。
 
-- BookSeederの新規書籍所有者を準備したusersのrandomへ変更する。指定11冊の他の項目・ISBNキーのfirstOrCreate・ジャンルsyncを維持する。
-- ReviewSeederは11冊それぞれrand(2,4)件をcreateし、各本でusersから重複なし抽出、整数1〜5と指定評価別コメント14候補を使う。初回32件固定をやめる。
-- ReadingPlanSeederで別々の6書籍に、山田太郎のD+3・D・D-3・D+7の進行中とD-10の完了（completed_atはD-5）、鈴木花子のD+5の進行中をcreateする。DはCarbon::today()基準で固定IDを強制しない。
-- Favoriteは各利用者3〜5冊、ReviewLikeは各レビュー0〜3人・投稿者本人除外・syncWithoutDetachingを維持し、ランダムレビューに対応する参照へ見直す。
-- User→Genre→Book→Review→Favorite→ReviewLikeの依存を維持し、ReadingPlanはUser・Bookの後に呼ぶ。全体・個別の途中失敗取消と依存検査を維持し、応用の再実行・既存値扱いはAQ回答後に確定する。
+## 自動テスト・検証
 
-### 対象外・維持する既存動作
+補強前は変更PHP7ファイルのPint後、全 **540テスト・17,558アサーション成功、終了0、72.787秒**。PHP 8.5.12／Laravel 10.50.4／MySQL 8.4.13の専用testingと、保護対象.envを含まない独立vendorコピーを使用した。先行した対象限定修正の530件や中間538／539件とは区別する。
 
-- 既存DB初期化、初回件数へ戻す削除、reviewsの利用者・書籍UNIQUE、全5評価の出現保証、通知自体の初期投入を追加しない。
-- 完成済みBladeとdocs/reference/の控えを変更しない。応用で変更を指定していない基本契約を維持する。
-
-### 検証
-
-対応する[test_case.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)のT原文を以下に収録する。API書き込み・内部制約・競合は手動ブラウザACと区別する。
+[test_case.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/test_case.md)のT-20-01〜07を検証した。
 
 | ID | 何を確かめるか | 区分 | 元になった設計書 |
 |---|---|---|---|
-| T-20-01 | 新規Bookの登録者が準備済み利用者から選ばれ、指定11冊の他の値・自然キー・ジャンル同期条件を維持する。既存所有者の扱いはAQ-09-19回答後に確定する（※仕様保留中）。 | 正常系 | S9・AQ-09-19 |
-| T-20-02 | 各本2〜4レビュー・評価1〜5・実行内の投稿者重複なし・評価別指定コメントを範囲で照合し、固定32件や全評価出現を期待しない。 | 境界値 | S9・features.md |
-| T-20-03 | 6計画の利用者・各別書籍・相対期日・状態・完了日時を照合する。基準タイムゾーンとUTC変換はAQ-05回答後に確定する（※仕様保留中）。 | 境界値 | S9・AQ-05-01・07 |
-| T-20-04 | Favoriteの各利用者3〜5冊、ReviewLikeの各レビュー0〜3人と本人除外・組の重複なしを確認する。新しい照合方法は回答後に確定する（※仕様保留中）。 | 正常系 | S9・AQ-09-20 |
-| T-20-05 | 依存先不足・途中失敗で全体／個別の書き込みが取り消されることを確認し、ReadingPlanの呼出位置を依存条件内に置く。 | 異常系 | features.md・behavior.md |
-| T-20-06 | 再実行・既存値保持・固定ID非依存の詳細をAQ-09-19・20回答後に検証し、既存データを破棄しない（※仕様保留中）。 | 境界値 | AQ-09-19・20 |
-| T-20-07 | 指定の過去期日in_progressを通常フォームの過去日許可の根拠にせず、集計・境界は別の固定データでも確認する。 | 正常系 | features.md・AQ-09-20 |
+| T-20-01 | 新規Book所有者は準備利用者から選び、指定11冊の他の値・自然キー・ジャンル同期と既存値保持を維持する。 | 正常系 | features.md |
+| T-20-02 | 各本2〜4レビュー・評価1〜5・実行内投稿者重複なし・評価別コメント。固定32件・毎回全評価出現を期待しない。 | 境界値 | features.md |
+| T-20-03 | 6計画の利用者・別書籍・相対期日・状態・完了日時をAsia/Tokyoのtoday基準とUTC保存で照合する。 | 境界値 | features.md・data.md |
+| T-20-04 | Favorite各利用者3〜5冊、ReviewSeederが今回作成し明示IDで渡したレビューだけへのLike0〜3人、本人除外・組の重複なし、通常投稿・過去投入分の保存値保持を照合する。 | 正常系 | features.md |
+| T-20-05 | 依存不足・途中失敗時に全体／個別の書込みが取り消され、依存先より先にReadingPlanを実行しない。 | 異常系 | features.md・behavior.md |
+| T-20-06 | 既存Book値・所有者保持とDB非破棄を確認。再実行でレビュー・計画が追加され、初回件数へ戻す処理や事前削除がないことを照合する。初回件数確認には新しい隔離DBを使う。 | 境界値 | features.md・AQ-09-19 |
+| T-20-07 | 過去期日in_progressはバッチ用シードで通常入力許可の根拠にしない。集計分布・同点は独立固定データで確認する。 | 正常系 | features.md |
 
-- 各単位で自動テストと確認できる手動ACを実施し、未実施・後続依存・仕様保留を分けて報告する。応用9で全体の接続・既存＋応用全テスト・カバレッジ80%以上の目標を横断確認する。
-- PHP 8.5／Laravel 10／MySQL 8.4の指定環境とtesting DBを使い、保護対象.envを子プロセスからも読まない。既存データ破棄コマンドを前提にしない。
-- 本Issue登録ではアプリの実装・自動テスト・手動UAT・DB操作は実施していない。基本段階の過去結果を応用の確認済みへ転用しない。
+通常投稿が今回のサンプルとID以外の全保存値で一致し、実サンプルより先にIDを消費する場合でも対象外であることを確認した。可変2件を逆順で渡した場合、同一対象の再送、過去投入分・既存いいね・既存Book値と所有者の保持、再実行での追加、依存不足時SQL書込0、SQL実行後の途中障害取消と対象持ち越し防止、Tokyo／UTCの暦日差・年越し・実行中の日付変更・自然キー非固定を検証した。
 
-## データ設計
+### テスト内容レビュー後の補強（2026-12-19・ユーザー承認）
 
-既存の基本業務表と応用6のreading_plansへ投入する。初回確認と再実行後の累計を分け、既存DBの初期化をしない。
+抽選を子プロセス内だけで制御し、先頭以外の所有者・投稿者、各本2／4件、評価1／5が保存へ反映されることを確認する。再投入・Like再送等では時計を進め、既存行の日時を含む全保存値を比較する。既存通知・トークンを実際に投入し、非空の確認と再投入後の全保存値比較を加えた。
 
-物理定義の正本は[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)。新しいER図は作らない。
+変更テストPHP2ファイルのPint後、最終全 **541テスト・17,715アサーション成功、終了0、73.626秒**。対象SeederTest37件も成功した。固定所有者・件数・評価・投稿者、既存日時上書き、通知全削除、トークン全削除の隔離7変異をすべて対応アサーションで検出し、各復元後の対象テストも成功した。共有／隔離184ファイルのSHA一致と専用10表0件を確認した。
 
-## 未決事項・確認事項
+今回の業務仕様・Seeder実装は変更していないためUATは再実施していない。[補強結果](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/uat-shots/issue-37/README.md#テスト内容レビュー後の補強2026-12-19ユーザー承認)を参照する。以下のモバイル表示制約・403未確認・#38残件を維持する。
 
-AQ-09-19・20、AQ-05-01・07、AQ-09-18（※仕様保留中）：再実行・既存値保持・参照取得、ランダムレビューといいねの照合、基準日とUTC日時、計画物理詳細。指定6件・ランダム化条件・コメント候補は資料の確定条件。
+## 手動UATと残件
 
-回答状態の正本は[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)。着手前に関係する未回答部分を整理し、回答後に担当設計・AC／Tを更新する。未承認の案を実装・テスト期待値へ固定せず、確定済み範囲まで保留へ戻さない。
+- PC1440×1000でAC-20-01〜03を確認。モバイル390×844では01を確認し、02・03の計画表の右側列切れを維持する。03のモバイル403はアカウント表示待ちのタイムアウトで未確認（エラー）。PCの成功をモバイルへ転用しない。
+- 実DatabaseSeederの初回投入を別専用DBで実行。D=日本時間2026-12-19、今回の抽選結果は11冊・32レビュー・6計画（32は固定仕様ではない）。一覧全2ページと全11詳細のPC／モバイル証拠、山田5計画・鈴木1計画・PC403を保存した。
+- UAT前後で10表の全保存値が一致。利用者ID＋email・書籍ID＋ISBNを照合して今回投入分だけを削除し、専用10表0件を確認した。自動／UATの専用コンテナ・匿名ボリューム・隔離実行コピーは後片付け済み。既存3サービス・開発DB・共有testing DBを維持した。
+- [検証記録と画面証拠](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/uat-shots/issue-37/README.md)はローカル未公開。Blade・参照資料・既存引き継ぎの保護73ファイルは開始時と一致。依存パッケージ・Migration・画面・ルートは変更していない。
+- #38の通知生成・日次失効との結合／競合、応用全体カバレッジ、実定期起動は今回未実施。開発DBへのMigration・Seeder投入も未実施。
+
+## 設計・対象外
+
+正本は[features.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/features.md)の初期データと今回Like対象範囲、[behavior.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/behavior.md)のIssue #37方式補足、[data.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/data.md)、承認履歴は[questions.md](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/main/docs/design/questions.md)。AQ-09-19・20とAQ-05-01・07は回答済みであり、AQ-09-18の計画物理方式も#35で実装済み。古い回答待ち表記を採用しない。
+
+既存DBの初期化・初回件数への復元、reviewsの利用者／書籍UNIQUE、全5評価出現保証、通知自体の初期投入は追加しない。既知のモバイル表示制約はBlade変更なしに修正しない。コミット・push・PR作成・Issueクローズは行っていない。

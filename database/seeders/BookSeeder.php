@@ -30,18 +30,22 @@ class BookSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
-            $owner = User::first();
-            SeedReferences::require($owner !== null, self::class, '利用者1名以上');
+            $users = User::all();
+            SeedReferences::require($users->isNotEmpty(), self::class, '利用者1名以上');
             $genres = Genre::whereIn('name', GenreSeeder::NAMES)->get()->keyBy('name');
             foreach (GenreSeeder::NAMES as $name) {
                 SeedReferences::require($genres->has($name), self::class, 'ジャンル '.$name);
             }
             foreach (self::BOOKS as $index => [$title, $author, $isbn, $publishedDate, $names, $description]) {
-                $book = Book::firstOrCreate(['isbn' => $isbn], [
-                    'user_id' => $owner->id, 'title' => $title, 'author' => $author,
-                    'published_date' => $publishedDate, 'description' => $description,
-                    'image_url' => 'https://placehold.co/200x300/e2e8f0/475569?text='.($index + 1),
-                ]);
+                // 所有者の抽選は新規作成時だけ行い、既存行の値は維持する。
+                $book = Book::where('isbn', $isbn)->first();
+                if ($book === null) {
+                    $book = Book::firstOrCreate(['isbn' => $isbn], [
+                        'user_id' => $users->random()->id, 'title' => $title, 'author' => $author,
+                        'published_date' => $publishedDate, 'description' => $description,
+                        'image_url' => 'https://placehold.co/200x300/e2e8f0/475569?text='.($index + 1),
+                    ]);
+                }
                 $book->genres()->sync(array_map(fn ($name) => $genres[$name]->id, $names));
             }
         });

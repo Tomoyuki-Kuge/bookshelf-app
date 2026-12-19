@@ -9,18 +9,17 @@ use Illuminate\Support\Facades\DB;
 
 class ReviewLikeSeeder extends Seeder
 {
-    /** サンプルに一致するレビューへ、投稿者以外の固定組を追加する。 */
-    public function run(): void
+    /** 今回の実行から渡されたレビューへ、投稿者以外の固定組を追加する。 */
+    public function run(array $reviewIds = []): void
     {
-        DB::transaction(function () {
+        DB::transaction(function () use ($reviewIds) {
+            SeedReferences::require($reviewIds !== [], self::class, '今回作成したレビューの対象ID');
             [$users, $books] = SeedReferences::usersAndBooks(self::class);
-            $sampleReviewGroups = SeedReferences::reviewsForSamples(self::class, $users, $books);
-            foreach ($sampleReviewGroups as $index => [$reviewAuthorKey, $reviews]) {
+            $sampleReviews = SeedReferences::reviewsForIds(self::class, $reviewIds, $users, $books);
+            foreach ($sampleReviews as $index => [$reviewAuthorKey, $review]) {
                 $eligibleLikers = array_filter($users, fn ($userKey) => $userKey !== $reviewAuthorKey, ARRAY_FILTER_USE_KEY);
                 $likerUserIds = array_map(fn ($user) => $user->id, array_slice(array_values($eligibleLikers), 0, $index % 4));
-                foreach ($reviews as $review) {
-                    $review->likedByUsers()->syncWithoutDetaching($likerUserIds);
-                }
+                $review->likedByUsers()->syncWithoutDetaching($likerUserIds);
             }
         });
     }

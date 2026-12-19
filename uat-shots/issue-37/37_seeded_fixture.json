@@ -1,0 +1,410 @@
+{
+  "business_date": "2026-12-19",
+  "timezone": "Asia/Tokyo",
+  "counts": {
+    "users": 5,
+    "genres": 10,
+    "books": 11,
+    "book_genre": 16,
+    "reviews": 32,
+    "favorites": 19,
+    "review_likes": 48,
+    "reading_plans": 6,
+    "notifications": 0,
+    "personal_access_tokens": 0
+  },
+  "users": [
+    {
+      "id": 1,
+      "name": "山田太郎",
+      "email": "yamada@example.com"
+    },
+    {
+      "id": 2,
+      "name": "鈴木花子",
+      "email": "suzuki@example.com"
+    },
+    {
+      "id": 3,
+      "name": "田中一郎",
+      "email": "tanaka@example.com"
+    },
+    {
+      "id": 4,
+      "name": "佐藤美咲",
+      "email": "sato@example.com"
+    },
+    {
+      "id": 5,
+      "name": "高橋健太",
+      "email": "takahashi@example.com"
+    }
+  ],
+  "books": [
+    {
+      "id": 1,
+      "title": "吾輩は猫である",
+      "isbn": "9784101010014",
+      "owner_id": 3,
+      "reviews_count": 4
+    },
+    {
+      "id": 2,
+      "title": "人を動かす",
+      "isbn": "9784422100524",
+      "owner_id": 4,
+      "reviews_count": 2
+    },
+    {
+      "id": 3,
+      "title": "リーダブルコード",
+      "isbn": "9784873115658",
+      "owner_id": 1,
+      "reviews_count": 2
+    },
+    {
+      "id": 4,
+      "title": "7つの習慣",
+      "isbn": "9784863940246",
+      "owner_id": 2,
+      "reviews_count": 4
+    },
+    {
+      "id": 5,
+      "title": "坊っちゃん",
+      "isbn": "9784101010021",
+      "owner_id": 3,
+      "reviews_count": 3
+    },
+    {
+      "id": 6,
+      "title": "サピエンス全史",
+      "isbn": "9784309226712",
+      "owner_id": 3,
+      "reviews_count": 2
+    },
+    {
+      "id": 7,
+      "title": "Clean Code",
+      "isbn": "9784048930598",
+      "owner_id": 5,
+      "reviews_count": 4
+    },
+    {
+      "id": 8,
+      "title": "嫌われる勇気",
+      "isbn": "9784478025819",
+      "owner_id": 3,
+      "reviews_count": 2
+    },
+    {
+      "id": 9,
+      "title": "火花",
+      "isbn": "9784163902302",
+      "owner_id": 5,
+      "reviews_count": 3
+    },
+    {
+      "id": 10,
+      "title": "FACTFULNESS",
+      "isbn": "9784822289607",
+      "owner_id": 2,
+      "reviews_count": 3
+    },
+    {
+      "id": 11,
+      "title": "コンテナ物語",
+      "isbn": "9784822251468",
+      "owner_id": 1,
+      "reviews_count": 3
+    }
+  ],
+  "plans": [
+    {
+      "id": 1,
+      "user_id": 1,
+      "book_id": 1,
+      "target_date": "2026-12-22",
+      "status": "in_progress",
+      "completed_at": null,
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    },
+    {
+      "id": 2,
+      "user_id": 1,
+      "book_id": 2,
+      "target_date": "2026-12-19",
+      "status": "in_progress",
+      "completed_at": null,
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    },
+    {
+      "id": 3,
+      "user_id": 1,
+      "book_id": 3,
+      "target_date": "2026-12-16",
+      "status": "in_progress",
+      "completed_at": null,
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    },
+    {
+      "id": 4,
+      "user_id": 1,
+      "book_id": 4,
+      "target_date": "2026-12-26",
+      "status": "in_progress",
+      "completed_at": null,
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    },
+    {
+      "id": 5,
+      "user_id": 1,
+      "book_id": 5,
+      "target_date": "2026-12-09",
+      "status": "completed",
+      "completed_at": "2026-12-13 15:00:00",
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    },
+    {
+      "id": 6,
+      "user_id": 2,
+      "book_id": 6,
+      "target_date": "2026-12-24",
+      "status": "in_progress",
+      "completed_at": null,
+      "created_at": "2026-12-19 01:00:00",
+      "updated_at": "2026-12-19 01:00:00"
+    }
+  ],
+  "reviews": [
+    {
+      "id": 1,
+      "book_id": 1,
+      "user_id": 1,
+      "rating": 2,
+      "comment": "少し期待外れでした。"
+    },
+    {
+      "id": 2,
+      "book_id": 1,
+      "user_id": 3,
+      "rating": 1,
+      "comment": "残念ながら合いませんでした。"
+    },
+    {
+      "id": 3,
+      "book_id": 1,
+      "user_id": 4,
+      "rating": 1,
+      "comment": "残念ながら合いませんでした。"
+    },
+    {
+      "id": 4,
+      "book_id": 1,
+      "user_id": 5,
+      "rating": 4,
+      "comment": "読みやすくておすすめです。"
+    },
+    {
+      "id": 5,
+      "book_id": 2,
+      "user_id": 1,
+      "rating": 3,
+      "comment": "可もなく不可もなく。"
+    },
+    {
+      "id": 6,
+      "book_id": 2,
+      "user_id": 2,
+      "rating": 5,
+      "comment": "何度も読み返しています。"
+    },
+    {
+      "id": 7,
+      "book_id": 3,
+      "user_id": 1,
+      "rating": 2,
+      "comment": "少し期待外れでした。"
+    },
+    {
+      "id": 8,
+      "book_id": 3,
+      "user_id": 2,
+      "rating": 4,
+      "comment": "期待通りの内容でした。"
+    },
+    {
+      "id": 9,
+      "book_id": 4,
+      "user_id": 1,
+      "rating": 1,
+      "comment": "残念ながら合いませんでした。"
+    },
+    {
+      "id": 10,
+      "book_id": 4,
+      "user_id": 3,
+      "rating": 1,
+      "comment": "期待と違いました。"
+    },
+    {
+      "id": 11,
+      "book_id": 4,
+      "user_id": 4,
+      "rating": 3,
+      "comment": "期待したほどではなかった。"
+    },
+    {
+      "id": 12,
+      "book_id": 4,
+      "user_id": 5,
+      "rating": 2,
+      "comment": "もう少し深掘りしてほしかった。"
+    },
+    {
+      "id": 13,
+      "book_id": 5,
+      "user_id": 1,
+      "rating": 3,
+      "comment": "可もなく不可もなく。"
+    },
+    {
+      "id": 14,
+      "book_id": 5,
+      "user_id": 2,
+      "rating": 4,
+      "comment": "読みやすくておすすめです。"
+    },
+    {
+      "id": 15,
+      "book_id": 5,
+      "user_id": 3,
+      "rating": 4,
+      "comment": "期待通りの内容でした。"
+    },
+    {
+      "id": 16,
+      "book_id": 6,
+      "user_id": 1,
+      "rating": 3,
+      "comment": "可もなく不可もなく。"
+    },
+    {
+      "id": 17,
+      "book_id": 6,
+      "user_id": 2,
+      "rating": 5,
+      "comment": "素晴らしい本でした！"
+    },
+    {
+      "id": 18,
+      "book_id": 7,
+      "user_id": 1,
+      "rating": 3,
+      "comment": "普通でした。"
+    },
+    {
+      "id": 19,
+      "book_id": 7,
+      "user_id": 3,
+      "rating": 3,
+      "comment": "期待したほどではなかった。"
+    },
+    {
+      "id": 20,
+      "book_id": 7,
+      "user_id": 4,
+      "rating": 1,
+      "comment": "残念ながら合いませんでした。"
+    },
+    {
+      "id": 21,
+      "book_id": 7,
+      "user_id": 5,
+      "rating": 3,
+      "comment": "可もなく不可もなく。"
+    },
+    {
+      "id": 22,
+      "book_id": 8,
+      "user_id": 2,
+      "rating": 3,
+      "comment": "可もなく不可もなく。"
+    },
+    {
+      "id": 23,
+      "book_id": 8,
+      "user_id": 5,
+      "rating": 3,
+      "comment": "期待したほどではなかった。"
+    },
+    {
+      "id": 24,
+      "book_id": 9,
+      "user_id": 1,
+      "rating": 1,
+      "comment": "期待と違いました。"
+    },
+    {
+      "id": 25,
+      "book_id": 9,
+      "user_id": 2,
+      "rating": 3,
+      "comment": "普通でした。"
+    },
+    {
+      "id": 26,
+      "book_id": 9,
+      "user_id": 5,
+      "rating": 1,
+      "comment": "期待と違いました。"
+    },
+    {
+      "id": 27,
+      "book_id": 10,
+      "user_id": 1,
+      "rating": 4,
+      "comment": "とても参考になりました。"
+    },
+    {
+      "id": 28,
+      "book_id": 10,
+      "user_id": 3,
+      "rating": 1,
+      "comment": "残念ながら合いませんでした。"
+    },
+    {
+      "id": 29,
+      "book_id": 10,
+      "user_id": 5,
+      "rating": 3,
+      "comment": "期待したほどではなかった。"
+    },
+    {
+      "id": 30,
+      "book_id": 11,
+      "user_id": 1,
+      "rating": 4,
+      "comment": "読みやすくておすすめです。"
+    },
+    {
+      "id": 31,
+      "book_id": 11,
+      "user_id": 3,
+      "rating": 4,
+      "comment": "期待通りの内容でした。"
+    },
+    {
+      "id": 32,
+      "book_id": 11,
+      "user_id": 5,
+      "rating": 4,
+      "comment": "とても参考になりました。"
+    }
+  ]
+}

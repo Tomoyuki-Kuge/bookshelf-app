@@ -1,0 +1,41 @@
+- generic [ref=f38e2]:
+  - navigation [ref=f38e3]:
+    - generic [ref=f38e5]:
+      - link [ref=f38e8] [cursor=pointer]:
+        - /url: /
+      - button [ref=f38e12] [cursor=pointer]
+  - banner [ref=f38e15]:
+    - heading "読書計画" [level=2] [ref=f38e17]
+  - main [ref=f38e18]:
+    - generic [ref=f38e20]:
+      - generic [ref=f38e21]:
+        - generic [ref=f38e22]:
+          - generic [ref=f38e23]: "状態:"
+          - combobox "状態:" [ref=f38e24]:
+            - option "すべて" [selected]
+            - option "進行中"
+            - option "完了"
+            - option "期限切れ"
+        - link "新規計画作成" [ref=f38e25] [cursor=pointer]:
+          - /url: /reading-plans/create
+      - table [ref=f38e28]:
+        - rowgroup [ref=f38e29]:
+          - row [ref=f38e30]:
+            - columnheader "書籍" [ref=f38e31]
+            - columnheader "期日" [ref=f38e32]
+            - columnheader "完了日" [ref=f38e33]
+            - columnheader "状態" [ref=f38e34]
+            - columnheader "操作" [ref=f38e35]
+        - rowgroup [ref=f38e36]:
+          - row [ref=f38e37]:
+            - cell [ref=f38e38]:
+              - link "サピエンス全史" [ref=f38e39] [cursor=pointer]:
+                - /url: /books/6
+            - cell "2026-12-24" [ref=f38e40]
+            - cell "-" [ref=f38e41]
+            - cell "進行中" [ref=f38e42]
+            - cell [ref=f38e44]:
+              - button "読了する" [ref=f38e46] [cursor=pointer]
+              - link "編集" [ref=f38e47] [cursor=pointer]:
+                - /url: /reading-plans/6/edit
+              - button "削除" [ref=f38e49] [cursor=pointer]

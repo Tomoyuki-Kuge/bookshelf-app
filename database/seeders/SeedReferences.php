@@ -20,16 +20,16 @@ final class SeedReferences
     }
 
     /** 利用者と書籍を自然キーで全件検査し、サンプル記号に対応付ける。 */
-    public static function usersAndBooks(string $seeder): array
+    public static function usersAndBooks(string $seeder, array $userDefinitions = UserSeeder::USERS, array $bookDefinitions = BookSeeder::BOOKS): array
     {
         $users = [];
-        foreach (UserSeeder::USERS as $index => [$name, $email]) {
+        foreach ($userDefinitions as $index => [$name, $email]) {
             $user = User::where('email', $email)->first();
             self::require($user !== null, $seeder, '利用者 '.$email);
             $users[chr(65 + $index)] = $user;
         }
         $books = [];
-        foreach (BookSeeder::BOOKS as $index => [, , $isbn]) {
+        foreach ($bookDefinitions as $index => [, , $isbn]) {
             $book = Book::where('isbn', $isbn)->first();
             self::require($book !== null, $seeder, '書籍ISBN '.$isbn);
             $books[$index + 1] = $book;
@@ -38,19 +38,20 @@ final class SeedReferences
         return [$users, $books];
     }
 
-    /** 同じサンプルを再投入したレビューも含め、全32パターンを先に検査する。 */
-    public static function reviewsForSamples(string $seeder, array $users, array $books): array
+    /** 明示された今回のIDを全件検査し、本文検索で対象を広げない。 */
+    public static function reviewsForIds(string $seeder, array $reviewIds, array $users, array $books): array
     {
-        $sampleReviewGroups = [];
-        foreach (ReviewSeeder::REVIEWS as $index => [$bookNumber, $reviewAuthorKey, $rating, $comment]) {
-            $reviews = Review::where('book_id', $books[$bookNumber]->id)->where('user_id', $users[$reviewAuthorKey]->id)
-                ->where('rating', $rating)->where('comment', $comment)->get()
-                // DBの照合順序で同値となる別本文をサンプルとして扱わない。
-                ->filter(fn ($review) => $review->comment === $comment);
-            self::require($reviews->isNotEmpty(), $seeder, 'レビューサンプル行 '.($index + 1));
-            $sampleReviewGroups[] = [$reviewAuthorKey, $reviews];
+        self::require(count(array_unique($reviewIds)) === count($reviewIds), $seeder, '今回作成したレビューの対象ID');
+        $reviews = Review::whereIn('id', $reviewIds)->lockForUpdate()->get()->keyBy('id');
+        $userIds = array_map(fn ($user) => $user->id, $users);
+        $bookIds = array_map(fn ($book) => $book->id, $books);
+        $targets = [];
+        foreach (array_values($reviewIds) as $index => $reviewId) {
+            $review = $reviews->get($reviewId);
+            self::require($review !== null && in_array($review->book_id, $bookIds, true) && in_array($review->user_id, $userIds, true), $seeder, '今回作成したレビュー行 '.($index + 1));
+            $targets[] = [array_search($review->user_id, $userIds, true), $review];
         }
 
-        return $sampleReviewGroups;
+        return $targets;
     }
 }
