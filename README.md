@@ -128,11 +128,11 @@ GitとDocker Compose v2が使えるDocker環境を用意し、Dockerを起動し
    ./vendor/bin/sail npm run build
    ```
 
-   初回は5ユーザー・10ジャンル・11冊・32レビューと、お気に入り・いいねを投入します。内容は[初期データ仕様](docs/design/features.md#初期データ)を参照してください。
+   初回は5ユーザー・10ジャンル・11冊・各書籍2〜4件（計22〜44件）のレビュー・6件の読書計画と、お気に入り・いいねを投入します。内容は[初期データ仕様](docs/design/features.md#初期データ)を参照してください。
 
 5. [アプリ：http://localhost](http://localhost)を開きます。DB管理画面は[http://localhost:8080](http://localhost:8080)です。phpMyAdminは`.env`の`DB_USERNAME`・`DB_PASSWORD`を使ってサーバー`mysql`へ接続します。公開ポートを変更した場合は、アクセス先のURLも合わせてください。
 
-停止は`./vendor/bin/sail stop`、次回起動は`./vendor/bin/sail up -d --wait`です。通常の再起動で初期化やSeeder再実行は不要です。`migrate --seed`を繰り返すとレビューは毎回32件追加されるため、初回投入と区別してください。`migrate:fresh`や`down -v`は既存データを破棄する操作です。
+停止は`./vendor/bin/sail stop`、次回起動は`./vendor/bin/sail up -d --wait`です。通常の再起動で初期化やSeeder再実行は不要です。`migrate --seed`を繰り返すとレビューは毎回22〜44件、読書計画は毎回6件追加されるため、初回投入と区別してください。`migrate:fresh`や`down -v`は既存データを破棄する操作です。
 
 画面のCSS・JavaScriptを開発する場合は、ビルドの代わりに`./vendor/bin/sail npm run dev`を別ターミナルで実行し続けます。ビルド済みアセットを使う場合、Viteの常時起動は不要です。
 
@@ -142,8 +142,8 @@ GitとDocker Compose v2が使えるDocker環境を用意し、Dockerを起動し
 
 | 名前 | メールアドレス | 初めに試す用途 |
 |---|---|---|
-| 山田太郎 | yamada@example.com | 初期11冊の作成者。既存書籍の編集・削除を確認 |
-| 鈴木花子 | suzuki@example.com | 別の利用者としてレビューや本人制限を確認 |
+| 山田太郎 | yamada@example.com | 主要5シナリオの読書計画と、自分が所有する書籍の編集・削除を確認 |
+| 鈴木花子 | suzuki@example.com | 期日5日後の読書計画と、山田からの編集拒否を確認 |
 | 田中一郎 | tanaka@example.com | レビュー・いいねの相互操作を確認 |
 | 佐藤美咲 | sato@example.com | お気に入りや入力エラー時の表示を確認 |
 | 高橋健太 | takahashi@example.com | 別の利用者による書籍登録を確認 |
