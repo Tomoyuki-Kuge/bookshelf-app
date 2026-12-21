@@ -1,0 +1,7 @@
+20. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+24. [GET] http://127.0.0.1:18038/reading-plans/create => [200] OK
+28. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+32. [GET] http://127.0.0.1:18038/notifications => [200] OK
+36. [GET] http://127.0.0.1:18038/notifications => [200] OK
+40. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+44. [GET] http://127.0.0.1:18038/reading-plans => [200] OK

@@ -1,0 +1,51 @@
+- generic [ref=f3e2]:
+  - navigation [ref=f3e3]:
+    - generic [ref=f3e5]:
+      - generic [ref=f3e6]:
+        - link [ref=f3e8] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f3e11]:
+          - link "書籍一覧" [ref=f3e12] [cursor=pointer]:
+            - /url: /
+          - link "ランキング" [ref=f3e13] [cursor=pointer]:
+            - /url: /ranking
+          - link "書籍登録" [ref=f3e14] [cursor=pointer]:
+            - /url: /books/create
+          - link "お気に入り" [ref=f3e15] [cursor=pointer]:
+            - /url: /favorites
+          - link "ジャンル管理" [ref=f3e16] [cursor=pointer]:
+            - /url: /genres
+          - link "マイレポート" [ref=f3e17] [cursor=pointer]:
+            - /url: /reports
+          - link "読書計画" [ref=f3e18] [cursor=pointer]:
+            - /url: /reading-plans
+      - generic [ref=f3e19]:
+        - link [ref=f3e20] [cursor=pointer]:
+          - /url: /notifications
+        - button "山田太郎" [ref=f3e25] [cursor=pointer]
+  - banner [ref=f3e30]:
+    - heading "新規読書計画作成" [level=2] [ref=f3e32]
+  - main [ref=f3e33]:
+    - generic [ref=f3e38]:
+      - generic [ref=f3e39]:
+        - generic [ref=f3e40]: 書籍 *
+        - combobox "書籍 *" [ref=f3e41]:
+          - option "-- 書籍を選択 --"
+          - option "7つの習慣（スティーブン・R・コヴィー）"
+          - option "Clean Code（Robert C. Martin）"
+          - option "FACTFULNESS（ハンス・ロスリング）"
+          - option "コンテナ物語（マルク・レビンソン）"
+          - option "サピエンス全史（ユヴァル・ノア・ハラリ）"
+          - option "リーダブルコード（Dustin Boswell）" [selected]
+          - option "人を動かす（D・カーネギー）"
+          - option "吾輩は猫である（夏目漱石）"
+          - option "坊っちゃん（夏目漱石）"
+          - option "嫌われる勇気（岸見一郎・古賀史健）"
+          - option "火花（又吉直樹）"
+      - generic [ref=f3e42]:
+        - generic [ref=f3e43]: 期日 *
+        - textbox "期日 *" [active] [ref=f3e44]: 2026-12-24
+      - generic [ref=f3e45]:
+        - link "キャンセル" [ref=f3e46] [cursor=pointer]:
+          - /url: /reading-plans
+        - button "登録" [ref=f3e47] [cursor=pointer]

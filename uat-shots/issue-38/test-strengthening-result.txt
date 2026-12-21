@@ -1,0 +1,10 @@
+PHPUnit 10.5.66 by Sebastian Bergmann and contributors.
+
+Runtime:       PHP 8.5.12
+Configuration: /tmp/bookshelf-issue38-strengthen-app/phpunit.xml
+
+....................................                              36 / 36 (100%)
+
+Time: 00:10.227, Memory: 54.50 MB
+
+OK (36 tests, 1097 assertions)
