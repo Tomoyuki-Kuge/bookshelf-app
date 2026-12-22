@@ -1,0 +1,35 @@
+1. [GET] http://127.0.0.1:18039/login => [200] OK
+2. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+3. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+4. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK
+5. [POST] http://127.0.0.1:18039/login => [302] Found
+6. [GET] http://127.0.0.1:18039/ => [200] OK
+7. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+8. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+9. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK
+10. [GET] https://placehold.co/200x300/e2e8f0/475569?text=11 => [200]
+11. [GET] https://placehold.co/200x300/e2e8f0/475569?text=10 => [200]
+12. [GET] https://placehold.co/200x300/e2e8f0/475569?text=9 => [200]
+13. [GET] https://placehold.co/200x300/e2e8f0/475569?text=8 => [200]
+14. [GET] https://placehold.co/200x300/e2e8f0/475569?text=7 => [200]
+15. [GET] https://placehold.co/200x300/e2e8f0/475569?text=6 => [200]
+16. [GET] https://placehold.co/200x300/e2e8f0/475569?text=5 => [200]
+17. [GET] https://placehold.co/200x300/e2e8f0/475569?text=4 => [200]
+18. [GET] https://placehold.co/200x300/e2e8f0/475569?text=3 => [200]
+19. [GET] https://placehold.co/200x300/e2e8f0/475569?text=2 => [200]
+20. [GET] http://127.0.0.1:18039/reading-plans => [200] OK
+21. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+22. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+23. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK
+24. [GET] http://127.0.0.1:18039/reading-plans/create => [200] OK
+25. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+26. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+27. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK
+28. [GET] http://127.0.0.1:18039/reading-plans => [200] OK
+29. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+30. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+31. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK
+32. [GET] http://127.0.0.1:18039/notifications => [200] OK
+33. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+34. [GET] http://127.0.0.1:18039/build/assets/app-mCii1D2E.css => [200] OK
+35. [GET] http://127.0.0.1:18039/build/assets/app-Dr67-uCa.js => [200] OK

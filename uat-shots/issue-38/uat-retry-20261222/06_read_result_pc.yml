@@ -1,0 +1,56 @@
+- generic [ref=f5e2]:
+  - navigation [ref=f5e3]:
+    - generic [ref=f5e5]:
+      - generic [ref=f5e6]:
+        - link [ref=f5e8] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f5e68]:
+          - link "書籍一覧" [ref=f5e69] [cursor=pointer]:
+            - /url: /
+          - link "ランキング" [ref=f5e70] [cursor=pointer]:
+            - /url: /ranking
+          - link "書籍登録" [ref=f5e71] [cursor=pointer]:
+            - /url: /books/create
+          - link "お気に入り" [ref=f5e72] [cursor=pointer]:
+            - /url: /favorites
+          - link "ジャンル管理" [ref=f5e73] [cursor=pointer]:
+            - /url: /genres
+          - link "マイレポート" [ref=f5e74] [cursor=pointer]:
+            - /url: /reports
+          - link "読書計画" [ref=f5e75] [cursor=pointer]:
+            - /url: /reading-plans
+      - generic [ref=f5e76]:
+        - link "3" [ref=f5e77] [cursor=pointer]:
+          - /url: ""
+        - button "山田太郎" [ref=f5e83] [cursor=pointer]
+  - banner [ref=f5e15]:
+    - heading "通知一覧" [level=2] [ref=f5e17]
+  - main [ref=f5e18]:
+    - list [ref=f5e22]:
+      - listitem [ref=f5e23]:
+        - generic [ref=f5e24]:
+          - generic [ref=f5e29]:
+            - generic [ref=f5e30]:
+              - generic [ref=f5e31]: 未読
+              - paragraph [ref=f5e32]: 読了予定日まであと3日です
+            - paragraph [ref=f5e33]: 『吾輩は猫である』の読了予定日は2026-12-25です。
+            - paragraph [ref=f5e34]: 10 hours from now
+          - button "既読にする" [ref=f5e37] [cursor=pointer]
+      - listitem [ref=f5e38]:
+        - generic [ref=f5e39]:
+          - generic [ref=f5e44]:
+            - generic [ref=f5e45]:
+              - generic [ref=f5e46]: 未読
+              - paragraph [ref=f5e47]: 本日が読了予定日です
+            - paragraph [ref=f5e48]: 『人を動かす』の読了予定日は2026-12-22です。
+            - paragraph [ref=f5e49]: 10 hours from now
+          - button "既読にする" [ref=f5e52] [cursor=pointer]
+      - listitem [ref=f5e53]:
+        - generic [ref=f5e54]:
+          - generic [ref=f5e59]:
+            - generic [ref=f5e60]:
+              - generic [ref=f5e61]: 未読
+              - paragraph [ref=f5e62]: 読了予定日から3日が経過しました
+            - paragraph [ref=f5e63]: 『リーダブルコード』の読了予定日は2026-12-19でした。
+            - paragraph [ref=f5e64]: 10 hours from now
+          - button "既読にする" [ref=f5e67] [cursor=pointer]

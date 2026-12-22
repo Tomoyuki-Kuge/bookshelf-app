@@ -1,0 +1,9 @@
+{
+  "dedicated_containers_and_anonymous_volumes_removed": true,
+  "isolated_source_copies_removed": true,
+  "original_running_containers": [
+    "bookshelf-app-laravel.test-1",
+    "bookshelf-app-phpmyadmin-1",
+    "bookshelf-app-mysql-1"
+  ]
+}
