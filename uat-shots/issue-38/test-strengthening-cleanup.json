@@ -1,0 +1,21 @@
+{
+  "business_table_counts_after_tests": {
+    "users": 0,
+    "genres": 0,
+    "books": 0,
+    "book_genre": 0,
+    "reviews": 0,
+    "favorites": 0,
+    "review_likes": 0,
+    "reading_plans": 0,
+    "notifications": 0,
+    "personal_access_tokens": 0
+  },
+  "dedicated_mysql_removed_with_anonymous_volume": true,
+  "isolated_source_copies_removed": true,
+  "remaining_running_containers": [
+    "bookshelf-app-laravel.test-1",
+    "bookshelf-app-phpmyadmin-1",
+    "bookshelf-app-mysql-1"
+  ]
+}

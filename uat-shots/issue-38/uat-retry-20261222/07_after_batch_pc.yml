@@ -1,0 +1,105 @@
+- generic [ref=f6e2]:
+  - navigation [ref=f6e3]:
+    - generic [ref=f6e5]:
+      - generic [ref=f6e6]:
+        - link [ref=f6e8] [cursor=pointer]:
+          - /url: /
+        - generic [ref=f6e11]:
+          - link "書籍一覧" [ref=f6e12] [cursor=pointer]:
+            - /url: /
+          - link "ランキング" [ref=f6e13] [cursor=pointer]:
+            - /url: /ranking
+          - link "書籍登録" [ref=f6e14] [cursor=pointer]:
+            - /url: /books/create
+          - link "お気に入り" [ref=f6e15] [cursor=pointer]:
+            - /url: /favorites
+          - link "ジャンル管理" [ref=f6e16] [cursor=pointer]:
+            - /url: /genres
+          - link "マイレポート" [ref=f6e17] [cursor=pointer]:
+            - /url: /reports
+          - link "読書計画" [ref=f6e18] [cursor=pointer]:
+            - /url: ""
+      - generic [ref=f6e19]:
+        - link "3" [ref=f6e20] [cursor=pointer]:
+          - /url: /notifications
+        - button "山田太郎" [ref=f6e26] [cursor=pointer]
+  - banner [ref=f6e31]:
+    - heading "読書計画" [level=2] [ref=f6e33]
+  - main [ref=f6e34]:
+    - generic [ref=f6e36]:
+      - generic [ref=f6e37]:
+        - generic [ref=f6e38]:
+          - generic [ref=f6e39]: "状態:"
+          - combobox "状態:" [ref=f6e40]:
+            - option "すべて" [selected]
+            - option "進行中"
+            - option "完了"
+            - option "期限切れ"
+        - link "新規計画作成" [ref=f6e41] [cursor=pointer]:
+          - /url: /reading-plans/create
+      - table [ref=f6e44]:
+        - rowgroup [ref=f6e45]:
+          - row [ref=f6e46]:
+            - columnheader "書籍" [ref=f6e47]
+            - columnheader "期日" [ref=f6e48]
+            - columnheader "完了日" [ref=f6e49]
+            - columnheader "状態" [ref=f6e50]
+            - columnheader "操作" [ref=f6e51]
+        - rowgroup [ref=f6e52]:
+          - row [ref=f6e53]:
+            - cell [ref=f6e54]:
+              - link "坊っちゃん" [ref=f6e55] [cursor=pointer]:
+                - /url: /books/5
+            - cell "2026-12-12" [ref=f6e56]
+            - cell "2026-12-17" [ref=f6e57]
+            - cell "完了" [ref=f6e58]
+            - cell [ref=f6e60]:
+              - button "削除" [ref=f6e62] [cursor=pointer]
+          - row [ref=f6e63]:
+            - cell [ref=f6e64]:
+              - link "リーダブルコード" [ref=f6e65] [cursor=pointer]:
+                - /url: /books/3
+            - cell "2026-12-19" [ref=f6e66]
+            - cell "-" [ref=f6e67]
+            - cell "期限切れ" [ref=f6e68]
+            - cell [ref=f6e70]:
+              - button "読了する" [ref=f6e72] [cursor=pointer]
+              - link "編集" [ref=f6e73] [cursor=pointer]:
+                - /url: /reading-plans/3/edit
+              - button "削除" [ref=f6e75] [cursor=pointer]
+          - row [ref=f6e76]:
+            - cell [ref=f6e77]:
+              - link "人を動かす" [ref=f6e78] [cursor=pointer]:
+                - /url: /books/2
+            - cell "2026-12-22" [ref=f6e79]
+            - cell "-" [ref=f6e80]
+            - cell "進行中" [ref=f6e81]
+            - cell [ref=f6e83]:
+              - button "読了する" [ref=f6e85] [cursor=pointer]
+              - link "編集" [ref=f6e86] [cursor=pointer]:
+                - /url: /reading-plans/2/edit
+              - button "削除" [ref=f6e88] [cursor=pointer]
+          - row [ref=f6e89]:
+            - cell [ref=f6e90]:
+              - link "吾輩は猫である" [ref=f6e91] [cursor=pointer]:
+                - /url: /books/1
+            - cell "2026-12-25" [ref=f6e92]
+            - cell "-" [ref=f6e93]
+            - cell "進行中" [ref=f6e94]
+            - cell [ref=f6e96]:
+              - button "読了する" [ref=f6e98] [cursor=pointer]
+              - link "編集" [ref=f6e99] [cursor=pointer]:
+                - /url: /reading-plans/1/edit
+              - button "削除" [ref=f6e101] [cursor=pointer]
+          - row [ref=f6e102]:
+            - cell [ref=f6e103]:
+              - link "7つの習慣" [ref=f6e104] [cursor=pointer]:
+                - /url: /books/4
+            - cell "2026-12-29" [ref=f6e105]
+            - cell "-" [ref=f6e106]
+            - cell "進行中" [ref=f6e107]
+            - cell [ref=f6e109]:
+              - button "読了する" [ref=f6e111] [cursor=pointer]
+              - link "編集" [ref=f6e112] [cursor=pointer]:
+                - /url: /reading-plans/4/edit
+              - button "削除" [ref=f6e114] [cursor=pointer]

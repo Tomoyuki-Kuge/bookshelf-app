@@ -1,0 +1,16 @@
+{
+  "dedicated_containers_removed": [
+    "bookshelf-issue38-reuat",
+    "bookshelf-issue38-retest-mysql",
+    "bookshelf-issue38-reuat-mysql"
+  ],
+  "dedicated_anonymous_volumes_removed": true,
+  "host_and_container_source_copies_removed": true,
+  "running_original_containers": [
+    "bookshelf-app-laravel.test-1",
+    "bookshelf-app-phpmyadmin-1",
+    "bookshelf-app-mysql-1"
+  ],
+  "app_test_source_hashes_verified": 106,
+  "uat_app_source_hashes_verified": 66
+}

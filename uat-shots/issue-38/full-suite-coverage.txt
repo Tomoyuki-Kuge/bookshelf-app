@@ -1,0 +1,126 @@
+
+
+Code Coverage Report:
+  2026-12-21 08:37:19
+
+ Summary:
+  Classes: 88.14% (52/59)
+  Methods: 94.67% (160/169)
+  Lines:   98.39% (792/805)
+
+App\Actions\DeleteBookReadingPlans
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  3/  3)
+App\Actions\DeleteReadingPlanNotifications
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  4/  4)
+App\Actions\Fortify\CreateNewUser
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Actions\RunReadingPlanDailyBatch
+  Methods:   0.00% ( 0/ 1)   Lines:  97.37% ( 37/ 38)
+App\Actions\SaveReadingPlan
+  Methods:   0.00% ( 0/ 1)   Lines:  89.66% ( 26/ 29)
+App\Console\Commands\RunReadingPlanDailyBatch
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Console\Kernel
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  3/  3)
+App\Enums\ReadingPlanStatus
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  6/  6)
+App\Exceptions\Handler
+  Methods:  60.00% ( 3/ 5)   Lines:  95.12% ( 39/ 41)
+App\Http\Controllers\Api\BookController
+  Methods:  88.89% ( 8/ 9)   Lines:  98.53% ( 67/ 68)
+App\Http\Controllers\BookController
+  Methods:  77.78% ( 7/ 9)   Lines:  97.40% ( 75/ 77)
+App\Http\Controllers\BookIsbnController
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 55/ 55)
+App\Http\Controllers\FavoriteController
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% ( 33/ 33)
+App\Http\Controllers\GenreController
+  Methods: 100.00% ( 8/ 8)   Lines: 100.00% ( 27/ 27)
+App\Http\Controllers\NotificationController
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  9/  9)
+App\Http\Controllers\RankingController
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% ( 10/ 10)
+App\Http\Controllers\ReadingPlanController
+  Methods: 100.00% ( 8/ 8)   Lines: 100.00% ( 21/ 21)
+App\Http\Controllers\RegisteredUserController
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Http\Controllers\ReportController
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Http\Controllers\ReviewController
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 24/ 24)
+App\Http\Controllers\ReviewLikeController
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% ( 11/ 11)
+App\Http\Middleware\Authenticate
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Http\Middleware\RedirectIfAuthenticated
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  5/  5)
+App\Http\Middleware\TrimStrings
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  8/  8)
+App\Http\Middleware\ValidateApiJson
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  5/  5)
+App\Http\Requests\Api\BookIndexRequest
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 16/ 16)
+App\Http\Requests\Api\BookSaveRequest
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 24/ 24)
+App\Http\Requests\BookIndexRequest
+  Methods:  83.33% ( 5/ 6)   Lines:  95.83% ( 23/ 24)
+App\Http\Requests\BookIsbnRequest
+  Methods: 100.00% ( 5/ 5)   Lines: 100.00% (  5/  5)
+App\Http\Requests\BookRequest
+  Methods: 100.00% ( 9/ 9)   Lines: 100.00% ( 44/ 44)
+App\Http\Requests\GenreRequest
+  Methods: 100.00% ( 7/ 7)   Lines: 100.00% ( 16/ 16)
+App\Http\Requests\LoginRequest
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  6/  6)
+App\Http\Requests\ReadingPlanIndexRequest
+  Methods: 100.00% ( 5/ 5)   Lines: 100.00% (  5/  5)
+App\Http\Requests\ReadingPlanRequest
+  Methods: 100.00% ( 5/ 5)   Lines: 100.00% ( 16/ 16)
+App\Http\Requests\RegisterRequest
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 14/ 14)
+App\Http\Requests\ReviewRequest
+  Methods: 100.00% ( 4/ 4)   Lines: 100.00% ( 26/ 26)
+App\Http\Resources\BookCollection
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  2/  2)
+App\Http\Resources\BookResource
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% ( 19/ 19)
+App\Http\Responses\LogoutResponse
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Http\Responses\RegisterResponse
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Models\Book
+  Methods: 100.00% ( 5/ 5)   Lines: 100.00% (  5/  5)
+App\Models\Genre
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Models\ReadingPlan
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Models\Review
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% (  3/  3)
+App\Models\User
+  Methods: 100.00% ( 5/ 5)   Lines: 100.00% (  5/  5)
+App\Notifications\ReadingPlanReminder
+  Methods: 100.00% ( 3/ 3)   Lines: 100.00% ( 10/ 10)
+App\Policies\BookPolicy
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Policies\ReadingPlanPolicy
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Policies\ReviewPolicy
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Providers\AppServiceProvider
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Providers\AuthServiceProvider
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  1/  1)
+App\Providers\EventServiceProvider
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  2/  2)
+App\Providers\FortifyServiceProvider
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% (  7/  7)
+App\Providers\RouteServiceProvider
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  6/  6)
+App\Support\BookRatingOrder
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  8/  8)
+App\Support\RankingOrder
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  6/  6)
+App\Support\ReadingReport
+  Methods: 100.00% ( 2/ 2)   Lines: 100.00% ( 31/ 31)
+App\Support\ReportRatingOrder
+  Methods: 100.00% ( 1/ 1)   Lines: 100.00% (  6/  6)
