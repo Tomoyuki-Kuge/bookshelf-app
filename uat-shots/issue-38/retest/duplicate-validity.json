@@ -1,0 +1,18 @@
+{
+  "valid": true,
+  "fields": [
+    {
+      "name": "book_id",
+      "required": false,
+      "value": "3",
+      "validationMessage": ""
+    },
+    {
+      "name": "target_date",
+      "required": false,
+      "value": "2026-12-24",
+      "validationMessage": ""
+    }
+  ],
+  "messages": "書籍 *\n-- 書籍を選択 --\n7つの習慣（スティーブン・R・コヴィー）\nClean Code（Robert C. Martin）\nFACTFULNESS（ハンス・ロスリング）\nコンテナ物語（マルク・レビンソン）\nサピエンス全史（ユヴァル・ノア・ハラリ）\nリーダブルコード（Dustin Boswell）\n人を動かす（D・カーネギー）\n吾輩は猫である（夏目漱石）\n坊っちゃん（夏目漱石）\n嫌われる勇気（岸見一郎・古賀史健）\n火花（又吉直樹）\n期日 *\nキャンセル\n登録"
+}

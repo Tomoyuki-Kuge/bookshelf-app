@@ -1,0 +1,31 @@
+{
+    "unchanged_after_batch": {
+        "users": true,
+        "genres": true,
+        "books": true,
+        "book_genre": true,
+        "reviews": true,
+        "favorites": true,
+        "review_likes": true,
+        "reading_plans": true,
+        "notifications": true,
+        "personal_access_tokens": true
+    },
+    "after_counts": {
+        "users": 0,
+        "genres": 0,
+        "books": 0,
+        "book_genre": 0,
+        "reviews": 0,
+        "favorites": 0,
+        "review_likes": 0,
+        "reading_plans": 0,
+        "notifications": 0,
+        "personal_access_tokens": 0
+    },
+    "runtime": {
+        "php": "8.5.12",
+        "laravel": "10.50.4",
+        "mysql": "8.4.13"
+    }
+}

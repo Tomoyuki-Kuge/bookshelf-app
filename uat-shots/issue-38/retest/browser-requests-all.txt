@@ -1,0 +1,40 @@
+1. [GET] http://127.0.0.1:18038/login => [500] Internal Server Error
+2. [GET] http://127.0.0.1:18038/login => [200] OK
+3. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+4. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+5. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+6. [POST] http://127.0.0.1:18038/login => [302] Found
+7. [GET] http://127.0.0.1:18038/ => [200] OK
+8. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+9. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+10. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+11. [GET] https://placehold.co/200x300/e2e8f0/475569?text=11 => [200]
+12. [GET] https://placehold.co/200x300/e2e8f0/475569?text=10 => [200]
+13. [GET] https://placehold.co/200x300/e2e8f0/475569?text=9 => [200]
+14. [GET] https://placehold.co/200x300/e2e8f0/475569?text=8 => [200]
+15. [GET] https://placehold.co/200x300/e2e8f0/475569?text=7 => [200]
+16. [GET] https://placehold.co/200x300/e2e8f0/475569?text=6 => [200]
+17. [GET] https://placehold.co/200x300/e2e8f0/475569?text=5 => [200]
+18. [GET] https://placehold.co/200x300/e2e8f0/475569?text=4 => [200]
+19. [GET] https://placehold.co/200x300/e2e8f0/475569?text=3 => [200]
+20. [GET] https://placehold.co/200x300/e2e8f0/475569?text=2 => [200]
+21. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+22. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+23. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+24. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+25. [GET] http://127.0.0.1:18038/reading-plans/create => [200] OK
+26. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+27. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+28. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+29. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+30. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+31. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+32. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+33. [GET] http://127.0.0.1:18038/notifications => [200] OK
+34. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+35. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+36. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK
+37. [GET] http://127.0.0.1:18038/reading-plans => [200] OK
+38. [GET] https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap => [200]
+39. [GET] http://127.0.0.1:18038/build/assets/app-mCii1D2E.css => [200] OK
+40. [GET] http://127.0.0.1:18038/build/assets/app-Dr67-uCa.js => [200] OK

@@ -1,0 +1,169 @@
+{
+    "business_date": "2026-12-21",
+    "runtime_date": "2026-12-21 22:00:29",
+    "counts": {
+        "users": 5,
+        "genres": 10,
+        "books": 11,
+        "book_genre": 16,
+        "reviews": 31,
+        "favorites": 19,
+        "review_likes": 45,
+        "reading_plans": 6,
+        "notifications": 0,
+        "personal_access_tokens": 0
+    },
+    "hashes": {
+        "users": "7c8b74371b7fc61c2a288ca7b0a42420b2939e867d5a54a8bcbd3c54b158934c",
+        "genres": "0808441bacf8642eb54fcc24409c6caba386a6c9a7247186d7ef581d885293d9",
+        "books": "512ae24238034a00e0f36ba45d8ef817fd4f3172e2aa4b72ea4b989e0a43fd11",
+        "book_genre": "c61c01e71fa00c2e62a49eb2ac8fb53ff53f562e2a42d61db978026f419f3f5b",
+        "reviews": "421ff31924fab2cd4d62ea0a0c271e2d392cd5d26e453bdeeb32666ba70ce581",
+        "favorites": "7f0516b980b8f2d9342fe28ce8ad22ef0e52996a58e0ed586421d0eadb224349",
+        "review_likes": "73f5eef48a9e1cde0a4d3cd40e90fa15cd9de48702691beb7cedc12792f7cbfa",
+        "reading_plans": "4e3183934b7a86e618001a924f7a18931706a1fbb97d965fb04e59a0f6ee6f65",
+        "notifications": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
+        "personal_access_tokens": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "users": [
+        {
+            "id": 1,
+            "email": "yamada@example.com"
+        },
+        {
+            "id": 2,
+            "email": "suzuki@example.com"
+        },
+        {
+            "id": 3,
+            "email": "tanaka@example.com"
+        },
+        {
+            "id": 4,
+            "email": "sato@example.com"
+        },
+        {
+            "id": 5,
+            "email": "takahashi@example.com"
+        }
+    ],
+    "books": [
+        {
+            "id": 1,
+            "isbn": "9784101010014",
+            "title": "吾輩は猫である"
+        },
+        {
+            "id": 2,
+            "isbn": "9784422100524",
+            "title": "人を動かす"
+        },
+        {
+            "id": 3,
+            "isbn": "9784873115658",
+            "title": "リーダブルコード"
+        },
+        {
+            "id": 4,
+            "isbn": "9784863940246",
+            "title": "7つの習慣"
+        },
+        {
+            "id": 5,
+            "isbn": "9784101010021",
+            "title": "坊っちゃん"
+        },
+        {
+            "id": 6,
+            "isbn": "9784309226712",
+            "title": "サピエンス全史"
+        },
+        {
+            "id": 7,
+            "isbn": "9784048930598",
+            "title": "Clean Code"
+        },
+        {
+            "id": 8,
+            "isbn": "9784478025819",
+            "title": "嫌われる勇気"
+        },
+        {
+            "id": 9,
+            "isbn": "9784163902302",
+            "title": "火花"
+        },
+        {
+            "id": 10,
+            "isbn": "9784822289607",
+            "title": "FACTFULNESS"
+        },
+        {
+            "id": 11,
+            "isbn": "9784822251468",
+            "title": "コンテナ物語"
+        }
+    ],
+    "plans": [
+        {
+            "id": 1,
+            "user_id": 1,
+            "book_id": 1,
+            "target_date": "2026-12-24",
+            "status": "in_progress",
+            "completed_at": null,
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        },
+        {
+            "id": 2,
+            "user_id": 1,
+            "book_id": 2,
+            "target_date": "2026-12-21",
+            "status": "in_progress",
+            "completed_at": null,
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        },
+        {
+            "id": 3,
+            "user_id": 1,
+            "book_id": 3,
+            "target_date": "2026-12-18",
+            "status": "in_progress",
+            "completed_at": null,
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        },
+        {
+            "id": 4,
+            "user_id": 1,
+            "book_id": 4,
+            "target_date": "2026-12-28",
+            "status": "in_progress",
+            "completed_at": null,
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        },
+        {
+            "id": 5,
+            "user_id": 1,
+            "book_id": 5,
+            "target_date": "2026-12-11",
+            "status": "completed",
+            "completed_at": "2026-12-15 15:00:00",
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        },
+        {
+            "id": 6,
+            "user_id": 2,
+            "book_id": 6,
+            "target_date": "2026-12-26",
+            "status": "in_progress",
+            "completed_at": null,
+            "created_at": "2026-12-21 11:00:00",
+            "updated_at": "2026-12-21 11:00:00"
+        }
+    ]
+}
