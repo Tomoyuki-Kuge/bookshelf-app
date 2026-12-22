@@ -251,6 +251,38 @@ docker compose --env-file .env.example -f compose.yaml exec -T \
     laravel.test vendor/bin/pint --test app/Http/Requests/BookRequest.php
 ```
 
+### 競合テスト用のMySQL権限
+
+競合テストは`performance_schema.data_lock_waits`と`information_schema.innodb_trx`をJOINし、子プロセスが先行トランザクションのロックを待っていることを観測します。[MySQLのdata_lock_waits定義](https://dev.mysql.com/doc/refman/8.4/en/performance-schema-data-lock-waits-table.html)に従う対象表のSELECTに加え、[INNODB_TRXの参照](https://dev.mysql.com/doc/refman/8.4/en/information-schema-innodb-trx-table.html)に必要なPROCESSを使います。これはローカルの検証用権限で、PROCESSにより他セッションのトランザクション情報も参照できます。
+
+[初期化SQL](docker/mysql/20-grant-test-lock-observation.sql)は、公開テスト設定の`'sail'@'%'`へ次の権限だけを追加します。`performance_schema.*`全体へのSELECTや、GRANT OPTIONは付けません。
+
+```sql
+GRANT SELECT ON performance_schema.data_lock_waits TO 'sail'@'%';
+GRANT PROCESS ON *.* TO 'sail'@'%';
+```
+
+ComposeでこのSQLを`/docker-entrypoint-initdb.d/20-grant-test-lock-observation.sql`へ読み取り専用マウントします。[公式MySQLイメージ](https://hub.docker.com/_/mysql)は新規データディレクトリの初期化時に実行するため、新規ボリュームではSailのtesting DB準備に続いて付与されます。DB利用者名を変更する場合は、SQLのアカウントと.env.testingの接続先も合わせて変更してください。
+
+既存ボリュームでは初期化SQLが自動再実行されません。既存の`'sail'@'%'`を確認したうえでroot接続から一度適用します。以下は.env.exampleの公開ローカル設定を使う例です。保護対象.envを読み込まず、SQLを標準入力で渡します。
+
+```sh
+docker compose --env-file .env.example -f compose.yaml exec -T \
+    -e MYSQL_PWD=password mysql mysql --user=root \
+    < docker/mysql/20-grant-test-lock-observation.sql
+```
+
+GRANTはMySQLのシステムDBへ保存されるので、同じ`sail-mysql`ボリュームを再利用するコンテナ再作成後も保持されます。SQLは再適用可能で、FLUSH PRIVILEGESやDB再初期化は不要です。ボリュームを削除して適用し直す操作は行いません。
+
+適用後はテスト用利用者の権限と両方の参照を確認し、Compose経由で全テストを実行します。
+
+```sh
+docker compose --env-file .env.example -f compose.yaml exec -T \
+    -e MYSQL_PWD=password mysql mysql --user=sail --execute="SHOW GRANTS; SELECT COUNT(*) FROM performance_schema.data_lock_waits; SELECT COUNT(*) FROM information_schema.innodb_trx;"
+docker compose --env-file .env.example -f compose.yaml exec -T \
+    -e APP_ENV=testing laravel.test php artisan test --env=testing
+```
+
 ## 中身の地図
 
 | 場所 | 役割 |

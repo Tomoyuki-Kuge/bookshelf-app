@@ -1,6 +1,6 @@
 # 権限・ルーティング・公開API設計
 
-作成日: 2026-11-15 / 最終整理日: 2026-12-08
+作成日: 2026-11-15 / 最終整理日: 2026-12-22
 
 共通方針は[README.md](README.md)。本書はエンドポイント・認可・API入力／応答を正本として管理する。根拠と最新QAの回答状態は[questions.md](questions.md#資料と回答状態)。状態遷移・保存・バッチはbehavior.md、画面文言はscreens.md、DB・キャストはdata.mdを参照する。設計更新は実装・検証済みを示さない。
 
@@ -106,6 +106,19 @@ Fortifyの自動ルート登録を無効にし、下表の認証5経路だけを
 - 認可・入力IDの扱いは[権限マトリクス](#権限マトリクス)に従う。
 - favorites.toggleの操作元・ページ補正は[screens.mdのSC-10](screens.md#その他の画面の差分)を参照する（Q-24）。
 
+### 運用・開発用の補助経路
+
+業務ルートとは別に、現行構成には以下の補助経路が登録される。CRUD表の業務操作やSC画面番号には含めない。
+
+| メソッド | パス | 担当・ルート名 | 用途・利用条件 |
+|---|---|---|---|
+| GET | `/up` | RouteServiceProviderのClosure（名前なし） | 稼働確認。Web認証を要求せず、本文`OK`を返す。DBの接続確認は行わない |
+| GET | `/_ignition/health-check` | Laravel Ignition・`ignition.healthCheck` | 開発用の診断補助。パッケージの利用条件に従う |
+| POST | `/_ignition/execute-solution` | Laravel Ignition・`ignition.executeSolution` | 開発用の解決処理。パッケージの利用条件に従う |
+| POST | `/_ignition/update-config` | Laravel Ignition・`ignition.updateConfig` | 開発用の設定処理。パッケージの利用条件に従う |
+
+Ignitionの上記パスは既定の接頭辞`_ignition`の場合。2026-12-22に`.env.example`を使った起動で登録を確認した。パッケージが読み込まれる環境で登録され、RunnableSolutionsEnabledミドルウェアの判定により、`app.debug`が無効なら404、明示設定`ignition.enable_runnable_solutions`があればその値、それ以外はlocal／development環境でのみ利用可能となる。登録されていることと、各環境で実行可能であることを区別する。今回、各補助処理は実行していない。
+
 ### Issue #4の公開閲覧接続（2026-11-23ユーザー承認）
 
 books.showをBookController::showへ接続し、既存のbooks.indexとSC-01・02を扱う。公開閲覧に本人Policyは課さず、編集・削除表示はBookPolicy・ReviewPolicyに任せる。
@@ -138,7 +151,7 @@ GET `/reports`（`reports.index`）をReportControllerへ置き換え、Webセ�
 
 | メソッド | パス | ルート名／呼出先 | 認証・認可 | 正常時 |
 |---|---|---|---|---|
-| GET | `/books/isbn/{isbn}` | 提供JavaScriptの固定パス（名前指定なし） | Web認証。ISBNの13桁半角数字検証。書籍更新の本人認可を代替しない | 補完JSON。取得だけではDB保存しない |
+| GET | `/books/isbn/{isbn}` | `books.isbn`（提供JavaScriptは固定パスを使用） | Web認証。ISBNの13桁半角数字検証。書籍更新の本人認可を代替しない | 補完JSON。取得だけではDB保存しない |
 | GET | `/reports` | `reports.index` | Web認証・本人のレビューのみ | SC-14 |
 | GET | `/reading-plans` | `reading-plans.index` | Web認証・本人の計画のみ | SC-15 |
 | GET | `/reading-plans/create` | `reading-plans.create` | Web認証 | SC-16 |
