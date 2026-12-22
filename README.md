@@ -1,197 +1,170 @@
-# Bookshelf 書籍レビューアプリ
+# Bookshelf
 
 ## 何のアプリか
 
-本を登録し、感想と評価を共有できるWebアプリです。書籍を複数のジャンルで分類し、レビュー、お気に入り、いいね、評価ランキングから読みたい本を探せます。ブラウザ向けのBlade画面と、外部アプリケーション向けの公開JSON APIを備えています。
+Bookshelfは、本を登録し、レビューと評価を共有しながら、自分の読書予定も管理できるWebアプリです。ログインせずに本を探し、会員になるとレビュー・いいね・お気に入り・読書計画を使えます。外部アプリから書籍を取得・管理するJSON APIもあります。
 
-作成者：[Tomoyuki-Kuge](https://github.com/Tomoyuki-Kuge)
+PHP 8.5系・Laravel 10.x・MySQL 8.4系を使い、画面はBlade、開発環境はLaravel SailとDocker Composeで構成しています。作成者：[Tomoyuki-Kuge](https://github.com/Tomoyuki-Kuge)。
 
 ## できること
 
-| 機能 | 利用できること |
+[機能一覧](docs/design/features.md)の基本要件と応用機能をまとめています。
+
+| 機能 | できること |
 |---|---|
-| 書籍を読む | ログインせずに一覧・詳細・レビューを閲覧。書籍一覧は10冊ずつ表示 |
-| 書籍を登録・管理する | ログインして登録し、複数ジャンルを選択。編集・削除は作成者本人のみ |
-| レビューする | ログインして1〜5の評価とコメントを投稿。同じ本への複数投稿ができ、自分のレビューを編集・削除できる |
-| いいね・お気に入り | レビューへのいいねと書籍のお気に入りを追加・解除。自分の投稿へのいいねも可能 |
-| ジャンルを管理する | ログインして登録・編集・削除。全員共通のジャンルで、書籍が紐付いている間は削除できない |
-| ランキングを見る | レビューのある本の評価上位10冊を公開。未丸め平均評価の降順、レビュー件数の降順、書籍IDの昇順で順位を決める |
-| 公開APIを使う | 書籍の検索・ジャンル絞り込み・ページ指定・詳細取得・登録・更新・削除 |
-| マイ読書レポート | 自分の全期間レビューから件数・読了冊数・平均・評価分布・書籍／ジャンルTOP5を表示 |
-| 会員登録・ログイン | 自分のアカウントを作成できるほか、初期データの5人でも動作を確認できる |
+| 本を探す・読む | 公開の書籍一覧・詳細・レビューを閲覧。タイトル／著者検索とジャンル絞り込み、新着・古い順・タイトル・評価順を組み合わせ、10冊ずつ表示 |
+| 本を登録・管理する | ログインして複数ジャンルを付けて登録。編集・削除は作成者本人だけ。WebではISBN・出版日は任意 |
+| ISBNから入力する | 書籍登録・編集でGoogle Booksの情報を取得し、確認・修正してから保存。取得できないときは手入力で続行 |
+| レビューする | 評価1〜5と1,000文字以内のコメントを投稿し、自分の投稿を編集・削除。同じ本へ複数回投稿できる |
+| いいね・お気に入り | レビューのいいね、本のお気に入りを追加・解除。自分のレビューへのいいねも可能 |
+| ジャンルを管理する | ログインした利用者が共通のジャンルを登録・編集・削除。本が紐付いているジャンルは削除を拒否 |
+| ランキングを見る | レビューのある本の評価上位10冊を公開。平均評価・レビュー件数・書籍IDで順位を決定 |
+| マイレポートを見る | 自分の全期間レビューから件数・レビューした本の冊数・平均評価・評価分布・高評価書籍／ジャンルTOP5を表示 |
+| 読書計画を管理する | 本と期日を登録し、本人の計画を状態別に表示。期日変更・読了・削除、期限切れ計画の再開に対応 |
+| 通知を確認する | 日次処理で期日の3日前・当日・3日後のリマインダーを作成。本人宛て通知を一覧・既読管理し、ナビに未読件数を表示 |
+| APIを使う | 書籍の公開取得・検索と、Bearerトークンによる本人の書籍の登録・更新・削除 |
+| 会員登録・ログイン | 新しい会員登録のほか、初期データの5人で操作を試せる |
 
-範囲の正本は[機能一覧](docs/design/features.md#機能一覧)と[応用機能](docs/design/features.md#応用機能)です。Web検索、ISBN入力補助、API認証、マイ読書レポート、読書計画・通知も設計対象に含みます。実装・確認の進捗は[受け入れ条件](docs/design/acceptance.md)を参照してください。CSVなどの[対象外](docs/design/features.md#今回作らないもの)は別途扱います。
-
-## 要件定義書外の決定事項
-
-2026-12-08確認の[最新QA](docs/reference/bookshelf-spec/qa.html)による追加決定のメモです。QA履歴・保留事項は[questions.md](docs/design/questions.md)、各設計の担当範囲は[設計書の正本一覧](docs/design/README.md#文書ごとの役割)を参照してください。以下は設計上の決定であり、実装・検証済みを示しません。
-
-- APIトークンは開発側の管理手順で利用者ごとに発行・更新・失効し、有効期限は30日とします。利用者向けの発行画面・APIは追加しません。Issue #33の[管理手順案](docs/design/permissions-api.md#issue-33のトークン管理手順案)と[期限の方式案](docs/design/permissions-api.md#issue-33の認証構成期限の方式案)を文書化し、2026-12-12に方式採用・実装着手の承認を受けました。運用確認の完了とは区別します。API書き込みの利用条件と管理操作は[公開API](#公開api)を参照してください。
-- 業務日は`Asia/Tokyo`とし、日時はUTCで保存します。完了日は日本時間に変換して表示し、日付型の期日は時差変換しません。
-- 日次バッチの停止期間に送れなかった通知は追送せず、復旧当日分だけを判定します。追加の重複対策・部分失敗方式は元QAで開発側へ委ねられています。2026-12-21の会話で重複防止・期日を戻した場合の再送抑止・計画単位の確定と初回障害時停止、および通知JSONのtarget_date追加を補足仕様として承認しました。元QAの必須指定とは区別し、同日の後続実装依頼で行ロック・ログ・終了コード・開始時業務日固定等の提示済み方式も採用し、実装着手を承認されました（[決定記録](docs/design/questions.md#issue-38の補足追加仕様の承認2026-12-21)）。
-- 通知タイトルは3日前「読了予定日まであと3日です」、当日「本日が読了予定日です」、3日後「読了予定日から3日が経過しました」。本文は3日前・当日が「『{書名}』の読了予定日は{期日}です。」、3日後が「『{書名}』の読了予定日は{期日}でした。」とし、期日は`Y-m-d`で表します。
-- 通知は送信時点の書名・期日を本文等へ保存し、後の書名・期日変更でも既存内容を更新しません。通知一覧は新しい順に全件表示し、同日時はID降順。保持期限による自動削除は行わず、計画の削除時は既読・未読を問わず関連通知も削除します。書籍削除に伴う計画削除にも同じ扱いを適用します。
-- 既読通知を再操作しても最初の`read_at`を保持します。操作後は一覧へ戻り「通知を既読にしました。」を表示し、再描画時に未読件数を更新します。他タブへのリアルタイム反映は行いません。
-- 存在しない読書計画IDは404とし、既存のエラー画面・文言を使います。
-- レポートの星表示は平均を四捨五入した整数とします。書籍・ジャンルの同平均はレビュー件数降順、さらにID昇順。レビュー0件の平均は「-」とし、APIの未評価値は変更しません。
-- 応用Seederは初回件数へ戻す処理を加えません。既存書籍の値・登録者を保持し、レビュー・計画は再実行で追加されます。初回の指定件数は新しい隔離DBで確認し、既存DBを破棄しません。
-- ISBN自動入力は現在のフォーム動作を採用します。取得中も手編集・保存でき、保存時はその時点の画面値を使用します。後着の成功応答は対象項目を上書きするため、結果反映後に確認して保存します。外部検索が0件・失敗でも入力を維持し、手入力へ切り替えられます。
-- 読書計画の書籍候補が0件なら書籍一覧へ戻し、既存error枠に「計画に登録できる書籍がありません。先に書籍を登録してください。」と表示します。書籍登録後、計画作成画面へ入り直します。
-- WebのISBN空欄登録を含め、同じ内容の複数POSTは別々の要求として扱います。タイトル・著者の一致だけでは拒否せず、入力されたISBNの一意性は維持します。
+CSV、パスワード再設定・メール認証・二要素認証、管理者向け機能は[今回作らないもの](docs/design/features.md#今回作らないもの)です。画面の確認範囲と残件は[受け入れ報告](docs/acceptance-report.md)を参照してください。モバイルのランキング・読書計画表などには表示上の残件があります。
 
 ## 動かす
 
-GitとDocker Compose v2が使えるDocker環境を用意し、Dockerを起動してください。macOS・Linuxのターミナル、またはWindowsのWSL2上のシェルで実行します。PHP・Composer・Node.jsはコンテナを使います。
+### 1. cloneして設定を用意する
 
-| 使用技術 | このリポジトリの構成 |
+GitとDocker Compose v2が使えるDocker環境を用意し、Dockerを起動します。以下はmacOS・Linux、またはWindowsのWSL2上で、環境を構築する人が実行する手順です。ホストにPHP・Composer・Node.jsをインストールする必要はありません。
+
+```sh
+git clone https://github.com/Tomoyuki-Kuge/bookshelf-app.git
+cd bookshelf-app
+cp .env.example .env
+```
+
+以降のコマンドはこのディレクトリで実行します。設定ファイル`.env`では`WWWUSER`・`WWWGROUP`をホストの`id -u`・`id -g`に合わせます。
+
+| 設定 | 公開設定例の値・用途 |
 |---|---|
-| PHP / Laravel | PHP 8.5系 / Laravel 10.x |
-| 認証・画面 | Laravel Fortify / Blade / セッション認証 |
-| DB | MySQL 8.4系、InnoDB、utf8mb4 |
-| フロントエンド | Node.js 24系 / Vite / Tailwind CSS 3.4系 / Alpine.js |
-| 開発・検証 | Docker Compose / Laravel Sail / phpMyAdmin / PHPUnit / Laravel Pint |
+| APP_URL / APP_PORT | `http://localhost` / `80`。Webポートを変えたらAPP_URLにも同じポートを付ける |
+| DB_HOST / DB_PORT | `mysql` / `3306`。アプリからMySQLコンテナへの接続先 |
+| DB_DATABASE / DB_USERNAME / DB_PASSWORD | `bookshelf_app` / `sail` / `password`。ローカル開発用の公開設定 |
+| FORWARD_DB_PORT | `3307`。ホストからDBへ接続するときは`127.0.0.1:3307` |
+| FORWARD_PHPMYADMIN_PORT | 未指定時`8080`。DB管理画面のポート |
+| VITE_PORT | 未指定時`5173`。フロントエンド開発用のポート |
+| GOOGLE_BOOKS_API_KEY | ISBN補完に使うAPIキー。未設定でも通常の書籍登録は手入力で行える。外部取得は利用条件・割当制限の影響を受ける |
 
-バージョンは[composer.json](composer.json)、[composer.lock](composer.lock)、[package-lock.json](package-lock.json)、[compose.yaml](compose.yaml)に基づきます。PHP 8.5とLaravel 10の組み合わせの対応範囲・検証方針は[設計書の開発環境](docs/design/README.md#開発環境)を参照してください。
+80・3307・8080・5173番が使用中なら、対応する公開ポートを変更してください。ビルド済みアセットを使う場合もComposeはVite用ポートを公開します。設定ファイル・APIキーはGitへ追加しません。
 
-1. リポジトリを取得し、開発用の環境設定を用意します。以下の`.env`の準備・編集は、環境を構築する人が行う手順です。
+別の場所にもこのリポジトリをcloneしている場合は、初回起動前に`.env`へ環境固有の`COMPOSE_PROJECT_NAME`（例：`bookshelf_trial`）を設定します。同じプロジェクト名だとコンテナやDBボリュームを共有します。複数環境を同時起動する場合は公開ポートも分け、以後も同じプロジェクト名を使ってください。
 
-   ```sh
-   git clone https://github.com/Tomoyuki-Kuge/bookshelf-app.git
-   cd bookshelf-app
-   cp .env.example .env
-   ```
+### 2. Sailを用意する
 
-   `.env.example`の既定値は以下です。`.env`で接続先を確認し、ポートが使用中なら`APP_PORT`・`FORWARD_DB_PORT`を変更してください。ComposeはVite用の5173番も公開するため、使用中なら`.env`に未使用の`VITE_PORT`を指定します。phpMyAdminのポートは手順3で確認します。`WWWUSER`・`WWWGROUP`は、それぞれ`id -u`・`id -g`で確認したホスト側のIDに合わせます。
+clone直後は`vendor/`がないため、最初のComposer実行には一時コンテナを使います。
 
-   ```dotenv
-   APP_URL=http://localhost
-   APP_PORT=80
-   DB_CONNECTION=mysql
-   DB_HOST=mysql
-   DB_PORT=3306
-   FORWARD_DB_PORT=3307
-   DB_DATABASE=bookshelf_app
-   DB_USERNAME=sail
-   DB_PASSWORD=password
-   ```
+```sh
+docker run --rm \
+    -u "$(id -u):$(id -g)" \
+    -v "$(pwd):/var/www/html" \
+    -w /var/www/html \
+    -e COMPOSER_CACHE_DIR=/tmp/composer_cache \
+    composer:2.11.3 install --no-scripts --ignore-platform-req='ext-*'
+```
 
-   アプリからDBへは`mysql:3306`、ホストのDBクライアントからは`127.0.0.1:3307`に接続します。Webポートを変更した場合は`APP_URL`にもそのポートを付けます。`.env`はGitへ追加しません。
+この段階はSailの配置が目的です。Laravelのスクリプトと拡張機能の確認を省略し、次の手順でアプリコンテナ内の通常インストールと要件確認を行います。
 
-   同じリポジトリを別の場所にもcloneし、両方のフォルダ名が`bookshelf-app`の場合は、初回起動前に`.env`へ環境ごとに異なる`COMPOSE_PROJECT_NAME`を指定してください。指定しないとComposeのプロジェクト名が重なり、停止中の環境を含め、既存コンテナやDBボリュームを共有することがあります。別clone用の例です。
+### 3. コンテナを起動し、初期データを入れる
 
-   ```dotenv
-   COMPOSE_PROJECT_NAME=bookshelf_readme_check
-   ```
+```sh
+./vendor/bin/sail build laravel.test
+./vendor/bin/sail up -d --wait
+./vendor/bin/sail composer install
+./vendor/bin/sail composer check-platform-reqs --lock
+./vendor/bin/sail artisan key:generate
+./vendor/bin/sail artisan migrate --seed
+./vendor/bin/sail npm ci
+./vendor/bin/sail npm run build
+```
 
-   この名前は次回起動時も同じ値を使います。複数環境を同時に起動する場合は、上記の公開ポートも環境ごとに分けてください。
+`--wait`でMySQLの起動を待ちます。構成はPHP 8.5系・Laravel 10.x・MySQL 8.4系・Node.js 24系・Vite・Tailwind CSS 3.4系・Alpine.jsです。バージョンと対応範囲は[composer.json](composer.json)、[package.json](package.json)、[設計書の開発環境](docs/design/README.md#開発環境)を参照してください。
 
-2. clone直後は`vendor/`とSailがないため、最初の依存インストールを一時的なComposerコンテナで行います。[このComposerイメージはPHP 8.5ベース](https://github.com/composer/docker/blob/02e6f05ae4effb867a27ea968f667c613f610249/latest/Dockerfile)です。
+初回の`migrate --seed`で、次の[初期データ](docs/design/features.md#応用の初期データ差分)を投入します。
 
-   ```sh
-   docker run --rm \
-       -u "$(id -u):$(id -g)" \
-       -v "$(pwd):/var/www/html" \
-       -w /var/www/html \
-       -e COMPOSER_CACHE_DIR=/tmp/composer_cache \
-       composer:2.11.3 install --no-scripts --ignore-platform-req='ext-*'
-   ```
+- 利用者5人、ジャンル10件、書籍11冊。
+- 各書籍に2〜4件、合計22〜44件のレビュー。新規書籍の所有者・レビュー投稿者・評価はランダムです。
+- 各利用者に3〜5冊のお気に入り、各レビューに0〜3人のいいね。Seederのいいねは投稿者本人を除きます。
+- 山田太郎に5件、鈴木花子に1件の読書計画。期日は投入日の日本時間を基準にしています。
 
-   この段階だけ拡張機能の要件確認とLaravelのスクリプト実行を省略し、Sailを配置します。PHPのバージョン要件は維持し、手順4でアプリコンテナの依存・拡張機能を確認します。
+既存DBでSeederを再実行すると、レビューと読書計画は追加されます。新規データを準備する初回と区別し、通常の再起動では再投入しません。`migrate:fresh`や`down -v`は既存データを破棄します。
 
-3. phpMyAdminは`compose.yaml`の`services`直下、`mysql`サービスの後に以下の内容を設定済みです。公開ポートを変更する場合は、`.env`に`FORWARD_PHPMYADMIN_PORT`を指定してください。
+### 4. アプリを開く・停止する
 
-   ```yaml
-   phpmyadmin:
-       image: 'phpmyadmin:latest'
-       ports:
-           - '${FORWARD_PHPMYADMIN_PORT:-8080}:80'
-       environment:
-           PMA_HOST: mysql
-           PMA_USER: '${DB_USERNAME}'
-           PMA_PASSWORD: '${DB_PASSWORD}'
-       networks:
-           - sail
-       depends_on:
-           - mysql
-   ```
+- [書籍一覧](http://localhost)：`http://localhost`
+- [phpMyAdmin](http://localhost:8080)：`http://localhost:8080`。接続先サーバーは`mysql`です。
 
-4. アプリイメージを構築し、コンテナを起動します。以降もすべてリポジトリのルートから実行します。`--wait`でMySQLの起動完了を待ち、Sail内で通常の依存インストール・アプリキー生成・初期データ投入を行います。
+公開ポートを変更した場合はURLも合わせます。停止と次回起動は以下です。
 
-   ```sh
-   ./vendor/bin/sail build laravel.test
-   ./vendor/bin/sail up -d --wait
-   ./vendor/bin/sail composer install
-   ./vendor/bin/sail composer check-platform-reqs --lock
-   ./vendor/bin/sail artisan key:generate
-   ./vendor/bin/sail artisan migrate --seed
-   ./vendor/bin/sail npm ci
-   ./vendor/bin/sail npm run build
-   ```
+```sh
+./vendor/bin/sail stop
+./vendor/bin/sail up -d --wait
+```
 
-   初回は5ユーザー・10ジャンル・11冊・各書籍2〜4件（計22〜44件）のレビュー・6件の読書計画と、お気に入り・いいねを投入します。内容は[初期データ仕様](docs/design/features.md#初期データ)を参照してください。
-
-5. [アプリ：http://localhost](http://localhost)を開きます。DB管理画面は[http://localhost:8080](http://localhost:8080)です。phpMyAdminは`.env`の`DB_USERNAME`・`DB_PASSWORD`を使ってサーバー`mysql`へ接続します。公開ポートを変更した場合は、アクセス先のURLも合わせてください。
-
-停止は`./vendor/bin/sail stop`、次回起動は`./vendor/bin/sail up -d --wait`です。通常の再起動で初期化やSeeder再実行は不要です。`migrate --seed`を繰り返すとレビューは毎回22〜44件、読書計画は毎回6件追加されるため、初回投入と区別してください。`migrate:fresh`や`down -v`は既存データを破棄する操作です。
-
-画面のCSS・JavaScriptを開発する場合は、ビルドの代わりに`./vendor/bin/sail npm run dev`を別ターミナルで実行し続けます。ビルド済みアセットを使う場合、Viteの常時起動は不要です。
+画面のCSS・JavaScriptを開発するときは、`npm run build`の代わりに`./vendor/bin/sail npm run dev`を別ターミナルで継続実行します。ビルド済みアセットを使うときは不要です。
 
 ### 読書計画の日次処理
 
-読書計画のMigrationが適用済みの環境では、`reading-plans:daily`が期限切れ更新→通知の順に処理します。Schedule登録は日本時間の毎日20:00です。手動実行と、ローカルでScheduleを継続起動する例は次のとおりです。
+期限切れ更新とリマインダー通知は、日本時間の毎日20:00に行うScheduleへ登録しています。ローカルで定期実行するには、アプリ起動中に別ターミナルで次を継続実行します。
 
 ```sh
-./vendor/bin/sail artisan reading-plans:daily
 ./vendor/bin/sail artisan schedule:work
 ```
 
-後者は別ターミナルで継続実行します。Scheduleの登録だけでは定期起動しません。バッチは開始時の日本時間の業務日を使い、通知の重複を抑止します。最初の障害で停止し、確定済みの計画は保持します。終了コード1の場合は日次ログの段階・計画ID・例外種別を確認し、原因解消後に同じCommandを再実行します。翌日以降の再実行で過去分を追送しません。詳細は[実装方式](docs/design/behavior.md#issue-38の実装方式と着手承認2026-12-21)を参照してください。
+初期データから通知を試したいときは、次のコマンドでその日の処理を手動実行できます。過去期日の進行中計画を期限切れへ更新し、その日の対象計画へ通知を作成します。投入日当日で初期計画が未変更、かつ当日の処理が未実行なら、山田太郎宛てに3種の通知を作成できます。すでに送信済みの場合は重複作成しません。
 
-上記は利用者向けの実行例です。AI作業時は[AGENTS.md](AGENTS.md)の.env保護と専用testing環境の条件に従います。今回の開発DBへの適用・実時間20:00の定期起動は未確認です。
+```sh
+./vendor/bin/sail artisan reading-plans:daily
+```
+
+処理順は期限切れ更新→通知です。重複送信を抑止し、障害時は最初の失敗で停止します。終了コード1なら日次ログの段階・計画ID・例外種別を確認し、原因を解消して再実行します。運用の詳細は[日次バッチ設計](docs/design/behavior.md#応用の日次バッチ)を参照してください。
 
 ## ログインする
 
-[ログイン画面](http://localhost/login)で、次のいずれかのメールアドレスと共通パスワード`password`を入力します。[UserSeeder](database/seeders/UserSeeder.php)が作成する初期アカウントで、5人とも一般利用者です。
+[ログイン画面](http://localhost/login)で、以下のメールアドレスと**共通パスワード`password`**を入力します。[UserSeeder](database/seeders/UserSeeder.php)が作成するローカル確認用アカウントです。
 
-| 名前 | メールアドレス | 初めに試す用途 |
+| 名前 | メールアドレス | 最初に試すこと |
 |---|---|---|
-| 山田太郎 | yamada@example.com | 主要5シナリオの読書計画と、自分が所有する書籍の編集・削除を確認 |
-| 鈴木花子 | suzuki@example.com | 期日5日後の読書計画と、山田からの編集拒否を確認 |
-| 田中一郎 | tanaka@example.com | レビュー・いいねの相互操作を確認 |
-| 佐藤美咲 | sato@example.com | お気に入りや入力エラー時の表示を確認 |
-| 高橋健太 | takahashi@example.com | 別の利用者による書籍登録を確認 |
+| 山田太郎 | yamada@example.com | 主要5シナリオの読書計画、書籍・レビューの登録 |
+| 鈴木花子 | suzuki@example.com | 自分の1件の読書計画、山田の書籍へのレビュー投稿 |
+| 田中一郎 | tanaka@example.com | レビュー・いいねの追加と解除 |
+| 佐藤美咲 | sato@example.com | お気に入り一覧、入力エラーの表示 |
+| 高橋健太 | takahashi@example.com | 別利用者での書籍登録と本人操作 |
 
-管理者用アカウントはありません。[会員登録](http://localhost/register)から新しい利用者も作成できます。上記の初期アカウントと共通パスワードはローカル確認用です。
+5人とも一般利用者です。書籍の初期所有者はランダムなので、編集・削除の確認には自分で登録した本を使ってください。[会員登録](http://localhost/register)から新しいアカウントも作れます。Seeder再実行では既存利用者の名前・パスワードを上書きしません。
 
-Chromeでは、この初期パスワードでのログイン後に、Google パスワード マネージャーの「パスワードを変更してください」という警告が表示される場合があります。ローカル確認中に表示されたら「OK」でダイアログを閉じてからページを操作してください。ブラウザ側のダイアログが開いている間は、ページのクリック操作が進まないことがあります。
+Chromeで初期パスワードに関する警告ダイアログが開いた場合は、「OK」で閉じてから画面を操作してください。
 
 ## ひととおり触ってみる
 
-1. ログアウト状態で書籍一覧を開き、1ページ目の10冊と次ページの1冊を確認します。本の詳細でジャンル・レビュー・いいね数を見て、ランキングも開きます。
-2. 山田太郎でログインします。本を1冊お気に入りに追加し、「お気に入り」で表示を確認します。レビューへいいねを付け、もう一度押して解除します。
-3. 「書籍登録」で未使用の半角数字13桁のISBN、タイトル、著者、出版日、1つ以上のジャンルを入力して登録します。説明・画像URLは任意です。登録した本の詳細から編集し、変更が反映されることを確認します。その本もお気に入りに追加します。
-4. 同じ本に評価1〜5とコメントを投稿し、自分のレビューを編集します。コメントは必須で1,000文字以内です。投稿したレビューにもいいねを付けます。
-5. ログアウトし、鈴木花子で同じ本を開きます。山田太郎の書籍・レビューの編集／削除ボタンが表示されず、自分のレビューは投稿・編集できることを確認します。
-6. 「ジャンル管理」で新しいジャンルを作り、名前を編集します。書籍と紐付けたジャンルは削除を拒否され、未使用のジャンルは削除できます。
-7. 山田太郎へ戻り、手順3で登録した確認用の本を削除します。お気に入り一覧からその本が消え、ジャンル管理ではジャンル本体が残ることを確認します。書籍と一緒にレビュー・そのいいねも削除されます。
+1. **本を探す。** ログアウト状態で書籍一覧を開きます。初期状態は1ページ目10冊・次ページ1冊です。タイトルや著者で検索し、ジャンルと並び順を変え、詳細とランキングを開きます。
+2. **本を登録する。** 山田太郎でログインし、「書籍登録」でタイトル・著者・ジャンルを入力して保存します。ISBN・出版日は空欄でも登録できます。ISBN補完を使う場合は、取得後の内容を確認・修正して保存します。登録した本を編集して変更を確認します。
+3. **レビューとお気に入りを使う。** 登録した本へ評価1〜5・コメントを投稿し、編集します。レビューのいいねを追加・解除し、本をお気に入りに入れて「お気に入り」から表示・解除を試します。
+4. **別の利用者で開く。** ログアウトして鈴木花子で同じ本を開きます。山田の書籍・レビューの編集／削除ボタンは表示されず、自分のレビューを投稿・編集できます。
+5. **ジャンルとレポートを見る。** 「ジャンル管理」で確認用ジャンルを登録・編集し、未使用のまま削除します。書籍が紐付いているジャンルは削除できません。「マイレポート」で本人レビューの件数・評価分布・TOP5を確認します。
+6. **読書計画と通知を使う。** 山田で「読書計画」を開き、状態の絞り込みを試します。手順2の本に本日以降の期日で計画を作り、期日変更・読了を試します。投入日当日で初期6計画が未変更、かつ当日の処理が未実行なら、表示を確認してから日次処理を手動実行し、山田に3種の通知を作成できます。送信済みなら既存の通知を確認します。「通知」で内容を読み、未読を既読にします。
+7. **確認用データを片付ける。** 山田で自分が作った確認用の本を削除します。その本のレビュー・いいね・お気に入り・読書計画と関連通知も削除されます。ジャンル本体は残ります。
 
-手動の確認項目は[受け入れ条件](docs/design/acceptance.md)、確認済み範囲と残件は[受け入れ報告](docs/acceptance-report.md)を参照してください。幅390pxではランキングの件数と評価の重なり、長いジャンル名で操作列のはみ出しが記録されており、AC-12-04は未達のままです。
-
-GitHubから別cloneを作って行った初回構築と、この道順の画面確認は[README手順の確認報告](uat-shots/readme-clone-check/README.md)に記録しています。操作環境の中断・追加操作、DB内部の未確認範囲も同報告を参照してください。
+初期計画の期限切れ更新は日次処理の実行後に反映されます。マイレポートの読了冊数はレビューした書籍の重複を除いた数で、計画の完了件数とは別です。画面ごとの受け入れ条件は[acceptance.md](docs/design/acceptance.md)、未確認・表示制約を含む結果は[受け入れ報告](docs/acceptance-report.md)にまとめています。
 
 ## 公開API
 
-ベースURLは`http://localhost/api/v1`です。GETの一覧・詳細は公開です。POST・PUT・DELETEには有効なSanctum Bearerトークンが必要で、PUT・DELETEは現在の書籍所有者だけが操作できます。WebログインのCookieだけでは書き込めません。CookieとBearerを併用してもBearerの利用者を採用します。
+ベースURLは`http://localhost/api/v1`です。**GETは認証不要、POST・PUT・DELETEは有効なSanctum Bearerトークンが必要**です。Webへのログインだけでは書き込めません。PUT・DELETEは現在の書籍所有者に限定します。
 
-| メソッド | パス | 概要・成功時の応答 |
+| メソッド | パス | 内容・正常時のステータス |
 |---|---|---|
-| GET | /api/v1/books | 一覧・キーワード検索・ジャンル絞り込み・ページ指定。200 |
-| GET | /api/v1/books/{book} | 書籍・ジャンル・全レビュー・集計値の詳細。200 |
-| POST | /api/v1/books | 書籍を登録し、保存後の詳細を返す。201 |
-| PUT | /api/v1/books/{book} | 書籍とジャンル集合を更新し、詳細を返す。200 |
-| DELETE | /api/v1/books/{book} | 書籍と関連データを物理削除。204、本文なし |
+| GET | `/api/v1/books` | 一覧・検索・ジャンル絞り込み・ページ指定。200 |
+| GET | `/api/v1/books/{book}` | 書籍・ジャンル・全レビュー・平均評価・件数。200 |
+| POST | `/api/v1/books` | 認証利用者を所有者として登録。201 |
+| PUT | `/api/v1/books/{book}` | 本人の書籍とジャンル集合を更新。200 |
+| DELETE | `/api/v1/books/{book}` | 本人の書籍と関連データを削除。204、本文なし |
 
-一覧は`keyword`（タイトル・著者の部分一致）、`genre_id`、`page`、`per_page`（1〜100、既定20）を指定できます。取得例：
+一覧は`keyword`（タイトル・著者の部分一致）、`genre_id`、`page`、`per_page`（1〜100、既定20）を受け付けます。
 
 ```sh
 curl --get 'http://localhost/api/v1/books' \
@@ -200,56 +173,41 @@ curl --get 'http://localhost/api/v1/books' \
     --data-urlencode 'per_page=5'
 ```
 
-書き込みには`Authorization: Bearer <token>`を付けます。POST・PUTはさらに`Accept: application/json`と`Content-Type: application/json`を付け、JSON本文に`title`・`author`・`isbn`・`published_date`・`genres`を指定します。`genres`の要素は実在するIDのJSON整数、出版日は`YYYY-MM-DD`です。PUTも必須項目を省略できません。Webで任意のISBN・出版日もAPIでは必須です。送信`user_id`は値・型・有無を問わず無視し、保存所有者は認証利用者へ固定します。所有者を移譲する入力は提供しません。
+書き込みでは`Authorization: Bearer <token>`、`Accept: application/json`、`Content-Type: application/json`を付けます。POST・PUTの必須項目は以下です。**Webと異なり、APIではISBN・出版日も必須**です。
 
-削除以外の成功データは`data`に入り、一覧には`links`・`meta`が付きます。不正JSONは400、未認証は401、他者の更新・削除は403、存在しない書籍は404、入力不正は422です。複合エラーの順序は400→401→404→403→422で、POSTは対象・所有者判定を省きます。完全な入力・JSON構造・エラー形式は[公開API仕様](docs/design/permissions-api.md#公開api)を参照してください。
+| 項目 | 条件 |
+|---|---|
+| title / author | 文字列、各255文字以内 |
+| isbn | 未使用の半角数字13桁の文字列。更新時は対象書籍自身を一意性検証から除外 |
+| published_date | 実在する日付、`YYYY-MM-DD` |
+| genres | 実在するジャンルIDのJSON整数配列、1件以上・重複なし |
+
+`description`・`image_url`は任意です。`user_id`を送っても無視し、所有者を認証利用者へ固定します。成功JSONは`data`に入り、一覧には`links`・`meta`も付きます。未認証401、他人の更新・削除403、対象なし404、入力不正422です。完全な入力・エラー契約は[公開API設計](docs/design/permissions-api.md#公開api)を参照してください。
 
 ### APIトークンの管理
 
-発行・更新・失効は開発側の管理処理で行います。対象環境と利用者を確認してから、コンテナ内で標準のUserモデルとtokens関連を使って操作します。利用者向けの追加画面・APIはありません。
+初期SeederはAPIトークンを発行しません。書き込みを使う場合は、対象環境と利用者を指定して開発側に発行を依頼します。利用者向けの発行画面・APIはありません。有効期限は作成から30日です。
 
-1. **発行**：対象利用者をメール等で一意に特定し、`$user->createToken('用途を識別する名前', ['*'])`で個別発行します。返り値の`plainTextToken`は受渡し時だけ扱い、文書・ログ・テスト出力に残しません。DBはハッシュだけを保持します。
-2. **更新**：新しいトークンを発行・確認してから、旧トークンのIDと利用者の対応を照合し、`$user->tokens()->whereKey($oldTokenId)->delete()`で旧トークンだけを失効します。切替中は新旧が有効になり得ます。全トークンの一括削除は行いません。
-3. **失効**：対象利用者とトークンIDを照合して同じ個別削除を行います。以後の書き込みは401です。保存処理との競合は[採用方式](docs/design/behavior.md#issue-33の判定保存方式案)に従います。
-4. **期限**：通常発行では個別expires_atを指定せず、UTCの作成日時から43,200分で無効になります。期限ちょうどを含みます。期限切れ行の定期削除は追加していません。
-
-管理操作の再現検証は`SanctumBookOwnershipTest::test_management_rotation_individual_expiry_and_expiry_after_recheck`で、テスト用利用者への発行・更新・旧トークン401・新トークン201・ハッシュ保存・個別期限を確認します。実運用トークンの発行・受渡しとは区別します。実行条件と結果は[Issue #33の検証記録](uat-shots/issue-33/README.md)に記録します。
+管理側はコンテナ内でUserの`createToken('用途名', ['*'])`を使って個別に発行し、平文トークンは受渡し時だけ扱います。更新は新規発行と旧トークンの個別失効、失効は対象利用者の`tokens()`関連から対象IDだけを削除します。詳細は[管理手順](docs/design/permissions-api.md#issue-33のトークン管理手順案)と[認証・期限](docs/design/permissions-api.md#issue-33の認証構成期限の方式案)を参照してください。
 
 ## テストと整形
 
-初回セットアップが済んだコンテナで、リポジトリのルートから実行します。テストは[.env.testing](.env.testing)と[phpunit.xml](phpunit.xml)を使い、MySQL 8.4の専用DB`testing`を対象にします。MySQLの初回起動時に作成されます。既存ボリュームにない場合は、管理者が既存データを保持したまま`testing`を作成し、テスト用ユーザーの権限を設定してください。
+初回構築後、Sailコンテナで実行します。テストは[.env.testing](.env.testing)と[phpunit.xml](phpunit.xml)を使い、MySQLの専用DB`testing`を対象にします。接続情報を変えた場合はテスト設定も合わせてください。開発用の`bookshelf_app`をテスト対象にしません。
 
 ```sh
 ./vendor/bin/sail composer test
+./vendor/bin/sail pint --test
 ```
 
-[composer.json](composer.json)のtestスクリプトがテスト設定のキャッシュをクリアしてから全テストを実行します。接続情報を変更した環境では、実行時の環境変数でテスト用DBの接続情報を合わせてください。開発用の`bookshelf_app`をテスト対象にしません。
-
-PHPの整形は変更したファイルを指定します。以下のパスは整形対象に置き換えてください。
+`composer test`はtesting設定のキャッシュをクリアしてから全件を実行します。個別に実行する場合は`./vendor/bin/sail artisan test --env=testing`です。PHPを整形するときは、変更したファイルだけを指定します。
 
 ```sh
-./vendor/bin/sail pint app/Http/Requests/BookRequest.php
-./vendor/bin/sail pint --test app/Http/Requests/BookRequest.php
+./vendor/bin/sail pint app/Http/Middleware/RedirectIfAuthenticated.php bootstrap/app.php
+./vendor/bin/sail pint --test
 git diff --check
 ```
 
-pcovが有効な環境では、カバレッジも確認できます。基本要件の目標は60%超です。
-
-```sh
-./vendor/bin/sail php -d pcov.enabled=1 -d pcov.directory=/var/www/html/app \
-    artisan test --env=testing --coverage --min=60
-```
-
-既存の実行結果は[受け入れ報告](docs/acceptance-report.md)に記録しています。最新の全テストは368件・9,782アサーション成功、カバレッジ97.9%は先行する362件実行時の値です。
-
-AIエージェントは[AGENTS.md](AGENTS.md)に従い、`.env`を直接・間接に読み書きしません。Sailも`.env`を読むため、起動済みコンテナでの検証には次のCompose直接実行を使います。Laravelとテスト子プロセスは`.env.testing`を選びます。
-
-```sh
-docker compose --env-file .env.example -f compose.yaml exec -T \
-    -e APP_ENV=testing laravel.test composer test
-docker compose --env-file .env.example -f compose.yaml exec -T \
-    laravel.test vendor/bin/pint --test app/Http/Requests/BookRequest.php
-```
+2026-12-22の記録では、権限修正後の全テストが577件成功・18,804アサーション、続く整形後のPintが150ファイル成功です。全件テストは整形前の実行で、カバレッジは今回未測定です。実行順・条件・未確認範囲は[受け入れ報告](docs/acceptance-report.md#テスト整形環境の確認結果)を参照してください。
 
 ### 競合テスト用のMySQL権限
 
@@ -283,32 +241,62 @@ docker compose --env-file .env.example -f compose.yaml exec -T \
     -e APP_ENV=testing laravel.test php artisan test --env=testing
 ```
 
+### AIエージェントによる実行
+
+上のSail手順は環境を構築・操作する人向けです。AIエージェントは[AGENTS.md](AGENTS.md)に従い、Sailや子プロセスからも保護対象.envを読まない方法を使います。起動済みコンテナでの例です。
+
+```sh
+docker compose --env-file .env.example -f compose.yaml exec -T \
+    -e APP_ENV=testing laravel.test composer test
+docker compose --env-file .env.example -f compose.yaml exec -T \
+    laravel.test ./vendor/bin/pint --test
+```
+
+### カバレッジ
+
+pcovが有効な環境で測定できます。応用機能を含む目標は80%以上です。
+
+```sh
+./vendor/bin/sail php -d pcov.enabled=1 -d pcov.directory=/var/www/html/app \
+    artisan test --env=testing --coverage --min=80
+```
+
 ## 中身の地図
 
 | 場所 | 役割 |
 |---|---|
-| routes/web.php / routes/api.php | Web画面と公開APIの経路 |
-| app/Http/Controllers/ | Webの処理。Api/配下に公開書籍API |
+| [routes/web.php](routes/web.php) / [routes/api.php](routes/api.php) | 画面と書籍APIの経路 |
+| app/Http/Controllers/ | 画面・APIの処理を受け付ける入口 |
+| app/Actions/ | 読書計画の保存、関連削除、日次処理などの処理単位 |
 | app/Http/Requests/ / app/Http/Resources/ | 入力検証とAPIのJSON出力 |
-| app/Models/ / app/Policies/ | データの関連と書籍・レビューの本人制限 |
-| resources/views/ | 完成済みBlade画面・共通部品 |
-| database/migrations/ / database/seeders/ | テーブル定義と責務別の初期データ |
-| tests/Feature/ / tests/Unit/ | 機能・認証・API・関連・競合・初期データ等のテスト |
-| [docs/design/](docs/design/README.md) | 機能・画面・API・DB・処理・確認事項・AC・テスト観点の正本 |
-| [docs/acceptance-report.md](docs/acceptance-report.md) / [uat-shots/](uat-shots/) | 受け入れ状態と、各検証回の報告・画面証拠 |
-| [compose.yaml](compose.yaml) / [.env.example](.env.example) | コンテナ構成と共有する設定例 |
+| app/Models/ / app/Policies/ | 関連データと書籍・レビュー・計画の本人制限 |
+| app/Support/ | 評価順・ランキング・本人レポートの集計 |
+| app/Notifications/ / app/Console/ | DB通知、日次Command、Schedule登録 |
+| resources/views/ | Blade画面と共通部品。完成済み画面の保護条件はAGENTS.mdを参照 |
+| database/migrations/ / database/seeders/ | テーブル定義と依存順の初期データ投入 |
+| tests/Feature/ / tests/Unit/ / tests/Support/ | 機能・競合・API・初期データの自動テストと同期用処理 |
+| [compose.yaml](compose.yaml) / [.env.example](.env.example) / docker/mysql/ | コンテナ構成、公開設定例、MySQLの初期化SQL |
+| [docs/design/](docs/design/README.md) | 機能・画面・認可・DB・処理の正本。確認はこの案内から始める |
+| [docs/acceptance-report.md](docs/acceptance-report.md) / [uat-shots/](uat-shots/) | 受け入れ状態、検証条件、出力・画面証拠 |
 
-業務データのER図です。`book_genre`・`favorites`・`review_likes`は専用IDと組の一意制約を持つ中間表です。列・型・削除制約の詳細は[データ設計](docs/design/data.md)を参照してください。
+書籍とジャンルは多対多で、書籍にレビュー・お気に入り・読書計画が紐付きます。いいねはレビューに紐付き、通知はLaravel標準のDB通知です。列・外部キー・削除制約は[データ設計とER図](docs/design/data.md)を参照してください。
 
-```mermaid
-erDiagram
-    users ||--o{ books : 登録
-    users ||--o{ reviews : 投稿
-    users ||--o{ favorites : お気に入り
-    users ||--o{ review_likes : いいね
-    books ||--o{ book_genre : 分類
-    genres ||--o{ book_genre : 分類
-    books ||--o{ reviews : レビュー
-    books ||--o{ favorites : 登録対象
-    reviews ||--o{ review_likes : いいね対象
-```
+### 要件定義書外の決定事項
+
+設計書から参照される個別仕様です。元のQAと会話による追加決定・承認履歴は[questions.md](docs/design/questions.md)で管理します。以下の記載だけで実運用確認済みとは扱いません。
+
+| 項目 | 採用している扱い |
+|---|---|
+| APIトークン | 開発側で利用者ごとに発行・更新・失効。有効期限は作成から30日。利用者向けの発行画面・APIは追加しない |
+| 業務日と保存日時 | 業務日はAsia/Tokyo、日時はUTC保存。完了日は日本時間で表示し、日付型の期日は時差変換しない |
+| 日次処理の復旧 | 停止期間に送れなかった過去分は追送せず、復旧当日分を判定。重複防止・期日を戻した場合の再送抑止・計画単位確定・初回障害時停止と通知JSONのtarget_dateは2026-12-21の承認済み補足。方式は[日次処理設計](docs/design/behavior.md#応用の日次バッチ)に従う |
+| 通知タイトル | 3日前「読了予定日まであと3日です」、当日「本日が読了予定日です」、3日後「読了予定日から3日が経過しました」 |
+| 通知本文 | 3日前・当日「『{書名}』の読了予定日は{期日}です。」、3日後「『{書名}』の読了予定日は{期日}でした。」。期日はY-m-d |
+| 通知内容と保持 | 送信時点の書名・期日を保存し、後の変更で既存内容を更新しない。新しい順に全件表示、同日時はID降順。保持期限による自動削除なし。計画・書籍削除時は既読・未読を問わず関連通知も削除 |
+| 既読操作 | 再操作でも初回read_atを保持。一覧へ戻り「通知を既読にしました。」を表示し、再描画で未読件数を更新。他タブへのリアルタイム反映は行わない |
+| 計画の不存在 | 存在しない計画IDは404。既存エラー画面・文言を使用 |
+| レポート表示 | 星は平均を四捨五入した整数。同平均は件数降順→ID昇順。0レビューの平均は「-」。APIの未評価値は変更しない |
+| Seeder再実行 | 既存書籍の値・登録者を保持し、初回件数への復元なし。レビュー・計画は追加。いいねは今回作成したレビューだけが対象。初回指定件数の検証は新しい隔離DBで行い、既存DBを破棄しない |
+| ISBN補完 | 取得中も手編集・保存でき、保存時点の画面値を使用。後着の成功応答は対象項目を上書きするため、反映後に確認して保存。0件・失敗時は入力を維持し手入力へ切り替え可能 |
+| 計画の書籍候補0件 | 書籍一覧へ戻り「計画に登録できる書籍がありません。先に書籍を登録してください。」をerror枠へ表示。書籍登録後に作成画面へ入り直す |
+| 同内容の複数POST | WebのISBN空欄を含め別要求として扱う。タイトル・著者一致だけでは拒否せず、入力されたISBNの一意性を維持 |
