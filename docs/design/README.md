@@ -1,6 +1,6 @@
 # 設計書の読み方
 
-最終整理日: 2026-12-15
+最終整理日: 2026-12-22
 
 ## 開発環境
 
@@ -9,6 +9,8 @@
 Laravel 10の[公式対応PHPバージョン](https://laravel.com/docs/10.x/releases#support-policy)は8.1〜8.3であり、PHP 8.5は公式対応範囲外。指定の組み合わせは既存の自動テストで動作を確認し、依存ライブラリ由来の非推奨通知が残る場合は検証結果に記録する。
 
 環境の再構築・検証手順は[プロジェクトのREADME](../../README.md)を参照する。`.env`を読み書きせず検証できるよう、テスト専用設定を`.env.testing`に分離する。テスト対象はMySQL 8.4の`testing`データベースに限定し、既存データを破棄しない。
+
+競合テストはロック待機を実際のDB接続間で観測するため、テスト用DB利用者に`performance_schema.data_lock_waits`のSELECTと、JOIN先`information_schema.innodb_trx`の参照に必要なグローバルPROCESSを付与する。業務DBの操作権限とは別の検証環境の前提であり、付与・初期化・既存ボリュームの扱いは[競合テスト用のMySQL権限](../../README.md#競合テスト用のmysql権限)を参照する。
 
 ## 共通方針
 

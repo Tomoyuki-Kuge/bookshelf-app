@@ -1,29 +1,32 @@
-# Bookshelf 作業引き継ぎ（2026-11-30）
+# Bookshelf 作業引き継ぎ（2026-12-22）
 
 ## 完了事項
 
-- 応用9件を推奨着手順で[Issue #30〜#38](issues/README.md)として作成し、登録時に全件のタイトル・本文・open状態と本文控えの一致を確認した。実装単位13〜21へAC29項目・T60項目を追加し、基本12単位の記録・AC44項目は保持した。応用ACは全件未確認。
-- 文書14ファイルを`868ad36`でコミットしてmainへpush済み。今回確認したリモートmain・ローカルmain・origin/mainは同一SHA。`docs/advanced-issue-plan`はローカル削除済みで、同名リモートブランチもない。PRは作成していない。
-- 利用者が用意した応用Blade12ファイルと以前の引き継ぎ記録を、内容を変更せず`4b0d4eb`へ保存した。引き継ぎ作成時点（push前）は`chore/save-pending-changes`でmainより1コミット先行し、同ブランチは未push・リモート未作成だった。
-- 今回の確認は文書リンク・番号対応・AC／T原文一致・差分と空白の静的確認。アプリの自動テスト・Pint・画面UATは実行していない。過去の[QA文言反映検証](../uat-shots/qa-error-messages/README.md)の368テスト成功と[Issue #12検証](../uat-shots/issue-12/README.md)の97.9%は、現在の応用Bladeを検証した結果ではない。
+- [Issue #38](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/38)（単位21）の日次処理を実装。Asia/Tokyo毎日20:00の単一Scheduleで期限切れ更新→通知を実行し、現在値再確認・重複防止・期日を戻した場合の再送抑止・計画単位確定と初回障害時停止を適用した。承認済み補足と元QAの要件は設計で区別し、独自target_dateは通知JSONへ保存する。Blade・ルート・Migration・依存は変更していない。
+- 実装`9ae8f87`、再検証記録`0dcb23f`、UAT再試行記録`e831f62`を[PR #47](https://github.com/Tomoyuki-Kuge/bookshelf-app/pull/47)でマージ済み、Issue #38はclosed。現在main。ローカルmain・origin/main・リモートmainは`5607ad8bbaf3167ca778f519669e0f6705a1e9ec`に一致し、`issue-38-reading-plan-daily-batch`はローカル・リモートとも削除確認済み。
+- テスト内容レビュー後、通知障害時の失効確定保持と、失効確定後・通知前の読了／期日変更／削除を補強。PHP8.5.12／Laravel10.50.4／MySQL8.4.13の専用testingで最終全577テスト・18,775アサーション、変更PHP7ファイルのPint・差分チェックが成功。app行coverage792/805＝98.39%（主PHPUnitのみ、子プロセス等は未統合）。隔離誤実装3種の検出・復元後の成功も確認。[全件再検証](../uat-shots/issue-38/retest/README.md)参照。
+- 手動UATは12月22日の新規Playwrightセッション・専用DBでも再試行し、時刻固定Command後の3種通知をPC／モバイルで確認した。AC-21-01は確認済み、02・03の未完了は下記へ保持する。[最新UAT](../uat-shots/issue-38/uat-retry-20261222/README.md)参照。自動検証・UATの証拠はPRに同梱済み。
+- 検証専用10表0件を確認して専用コンテナ・匿名volume・隔離ソースを削除済み。既存3サービス・開発DB・共有testing DBは維持した。検証コピーと共有ツリーのapp/tests全106 PHP、UATのapp全66 PHPのSHA一致を確認。今回の引き継ぎ更新ではテスト・UAT・環境変更は再実行していない。
 
 ## 変更ファイル
 
-- [応用Issue計画](design/advanced-issue-plan.md)、[設計書の案内](design/README.md)、[acceptance.md](design/acceptance.md)・[test_case.md](design/test_case.md)：推奨順と応用単位13〜21の確認項目。
-- [Issue一覧・本文控え](issues/README.md)：`docs/issues/13-*.md`〜`21-*.md`に確定範囲・未回答AQ・依存関係・確認時期を記録。
-- `resources/views/`のbooks・favorites・layouts/navigation、およびnotifications・reading-plans・reports：提供済み応用Bladeの保存。バックエンドの新規実装は含まない。本ファイルは今回の引き継ぎ更新。
+- [日次処理Action](../app/Actions/RunReadingPlanDailyBatch.php)・[Command](../app/Console/Commands/RunReadingPlanDailyBatch.php)・[通知クラス](../app/Notifications/ReadingPlanReminder.php)・[Kernel](../app/Console/Kernel.php)：二段階処理・同期DB通知・定期登録。
+- [機能テスト](../tests/Feature/ReadingPlanDailyBatchTest.php)・[競合テスト](../tests/Feature/ReadingPlanDailyConcurrencyTest.php)・[同期用プロセス](../tests/Support/ReadingPlanDailyProcess.php)：対象日・保存値・再送抑止・部分障害・段階間競合・生成通知から既読までの結合。
+- [README](../README.md)・[設計書一式](design/README.md)・[Issue本文控え](issues/21-reading-plan-daily-batch.md)：補足仕様、方式採用、運用手順、AC-21／T-21と結果注記。
+- [検証記録・証拠一覧](../uat-shots/issue-38/README.md)：全件・coverage・変異検出・UAT・後片付け。今回の未コミット更新は本引き継ぎのみ。
 
 ## 未解決問題
 
-- 応用の実装・検証は未着手。追加Bladeが参照する応用ルート・通知表・計画Model／Enum、Bookの日付キャスト等は未接続で、現在の画面動作は未検証。保存コミットを機能完成と扱わない。
-- 基本機能のQ-19文言はユーザー正式採用・回答済み。応用の未回答AQは[questions.md](design/questions.md)の保留を維持し、Issue登録で推奨案を採用したとは扱わない。API認証の詳細、計画操作、日時・再通知・部分失敗等は各Issueの確認事項を参照する。
-- 基本ACは43件チェック済み・AC-12-04未達を維持。ランキング重なりと長いジャンル名の表示制約はユーザー指定の現状維持で、完成済みBladeの変更禁止も継続する。詳細は[受け入れ報告](acceptance-report.md)。
-- `4b0d4eb`と本引き継ぎのmain反映は未実施。push前の未コミット変更はこの引き継ぎのみで、未追跡の`.playwright-mcp/`は一時生成物としてコミット対象外。`docs/memo.md`のローカル除外は維持する。
-- 今回はDB・コンテナを操作しておらず、開発DBの初期データ残存・現在の稼働状態は再確認していない。[README手順確認報告](../uat-shots/readme-clone-check/README.md)にある連続構築・追加設定等の未確認範囲は継続し、別cloneの結果を元環境へ転用しない。
-- 日次ログの実連続稼働、過去の依存アドバイザリー・フック問題の再監査は未確認。ランキングの計算量・間接依存参照の制約は[behavior.md](design/behavior.md#評価ランキングの取得比較issue-10)を参照する。古い別用途ブランチとchore/handoverの整理は未実施で、今回の作業へ転用・削除していない。
+- AC-21-02はPCの当日進行中・期限切れ更新・完了不変を確認したが、重複登録はクリック後の正式文言待機がタイムアウトし、該当POSTも未観測。AC-21-03の既読操作も同様で、read_at・未読件数の画面更新は未確認。新規セッションでも再現し、製品と操作ツールの原因は未切り分け。自動HTTP結合の成功とは区別する。[最新証拠](../uat-shots/issue-38/uat-retry-20261222/README.md)参照。
+- モバイル390px幅の計画表右側列切れが残り、AC-18-01・03、AC-20-02・03、AC-21-02の表示制約を維持する。AC-20-03のモバイル403も未確認。[#35](../uat-shots/issue-35/README.md)・[#37](../uat-shots/issue-37/README.md)の残件を継続し、Blade変更禁止を守る。基本ACは43件確認済み・AC-12-04未達、ランキング重なり等の制約も[基本報告](acceptance-report.md)のまま。
+- 実時間20:00の定期起動・日次ログの連続稼働、計画全件取得・レポート全候補比較・評価順の大規模性能は未確認。専用検証環境は削除済みで、記録のhelperだけでは再実行できない。
+- 開発DBへの応用Migration／Seeder適用、実運用トークン発行・受渡し、実Google Books取得成功・実キー有効性は未確認。過去の共有testing DBのfixture干渉は発生元未特定。[#33記録](../uat-shots/issue-33/README.md)参照。
+- 開発DBの初期データ残存、過去に報告した依存6パッケージ48 advisories・フック問題全体の再監査、他の古いブランチ整理は未確認。[README手順確認報告](../uat-shots/readme-clone-check/README.md)の残件を継続する。
+- 保留・開発側設計は[questions.md](design/questions.md#未確定事項の確認先一覧)を参照する。検証記録・Issue本文控えの未コミット・未push・open等は記録時点の履歴であり、現在のGit・Issue状態は上記完了事項を正とする。
+- 未コミット変更は本ファイルのみ。今回の引き継ぎは未コミット・未push。既存の引き継ぎ内容を今回の状態へ更新した。`.playwright-mcp/`・`docs/reference/bookshelf-spec/`のignore、`docs/memo.md`のローカル除外を維持する。
 
 ## 次に行う作業
 
-- 2026-11-30のユーザーのpush依頼により、`4b0d4eb`と本引き継ぎを保存用ブランチの公開対象とする。main反映は後続の依頼に従い、Issueクローズ・マージ・ブランチ削除は行わない。
-- 採用済み計画の最初の対象は[Issue #30](https://github.com/Tomoyuki-Kuge/bookshelf-app/issues/30)（共通基盤・応用導線）。実装着手は未依頼のため、再開時に関連設計・AQ・保存済みBladeの反映状況を確認して計画を整える。今回の保存用ブランチをIssue実装へそのまま再利用しない。
-- 実装・検証時も完成済みBladeと参照資料を維持し、保護対象.envを子プロセスにも読ませない構成、PHP8.5コンテナ・専用testing DBを使う。既存DBを初期化せず、ReviewSeeder再実行による追加投入に注意する。
+- 次の対象・実装着手指示は未受領。新しいIssue番号や残件対応を確定した予定として扱わない。[応用Issue計画](design/advanced-issue-plan.md)と現行Git・設計を確認し、対象指定を受けてから着手する。
+- 残件対応の提案は、登録・既読のPOST未観測の切り分けと、通常画面操作でのAC-21-02・03の再確認。自動テストや直接HTTPを手動合格の代用にせず、モバイル表示の修正は承認後に扱う。
+- 開発DB適用・実サービス取得・実定期起動等は、実施指示と対象環境の確認後に進める。検証時は[AGENTS.md](../AGENTS.md)に従い、保護対象.envを子プロセスにも読ませず、既存DBを初期化しない。
