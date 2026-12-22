@@ -231,11 +231,18 @@ class PublicBookBrowsingTest extends TestCase
         $book = Book::factory()->for($users['owner'])->create();
         $ownReview = Review::factory()->for($book)->for($users['owner'])->create();
         $otherReview = Review::factory()->for($book)->for($users['reviewer'])->create();
+        $unrelatedReview = Review::factory()->create();
+        foreach ($users as $user) {
+            $user->favoriteBooks()->attach($unrelatedReview->book_id);
+            $user->likedReviews()->attach($unrelatedReview);
+        }
         $users['owner']->favoriteBooks()->attach($book);
-        $users['reviewer']->favoriteBooks()->attach(Book::factory()->create());
         $users['owner']->likedReviews()->attach($ownReview);
         $users['reviewer']->likedReviews()->attach([$ownReview->id, $otherReview->id]);
         $response = $this->actingAs($users[$role])->get(route('books.show', $book))->assertOk();
+        // 別書籍の履歴を取得せず、既存のボタン状態・件数・本人表示を維持する。
+        $this->assertFalse($users[$role]->favoriteBooks->contains($unrelatedReview->book_id));
+        $this->assertFalse($users[$role]->likedReviews->contains($unrelatedReview->id));
         $xpath = $this->createDomXPath($response);
         $this->assertSame($role === 'owner' ? 1 : 0, $xpath->query('//a[@href="'.route('books.edit', $book).'"]')->length);
         $this->assertSame($role === 'owner' ? 1 : 0, $xpath->query('//form[@action="'.route('books.destroy', $book).'"]')->length);

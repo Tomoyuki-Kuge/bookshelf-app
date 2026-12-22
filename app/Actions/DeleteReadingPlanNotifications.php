@@ -10,13 +10,18 @@ use Illuminate\Support\Facades\DB;
 
 class DeleteReadingPlanNotifications
 {
-    /** 確保した対象へ承認済みの保存・削除処理を適用する。 */
+    /** 計画と受信者の対応を保ち、通知削除の問い合わせを一定件数にまとめる。 */
     public function execute(Collection $plans): void
     {
         $type = (new User)->getMorphClass();
-        foreach ($plans as $plan) {
-            DB::table('notifications')->where('notifiable_type', $type)->where('notifiable_id', $plan->user_id)
-                ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.plan_id')) = ?", [(string) $plan->id])->delete();
+        foreach ($plans->chunk(100) as $chunk) {
+            DB::table('notifications')->where('notifiable_type', $type)
+                ->where(function ($query) use ($chunk) {
+                    foreach ($chunk as $plan) {
+                        $query->orWhere(fn ($query) => $query->where('notifiable_id', $plan->user_id)
+                            ->whereRaw("JSON_UNQUOTE(JSON_EXTRACT(data, '$.plan_id')) = ?", [(string) $plan->id]));
+                    }
+                })->delete();
         }
     }
 }
