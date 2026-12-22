@@ -28,14 +28,8 @@ class BookController extends Controller
     public function index(BookIndexRequest $request)
     {
         $input = $request->validated();
-        $query = Book::with('genres')->withCount('reviews')->withAvg('reviews', 'rating');
-        if (($input['keyword'] ?? '') !== '') {
-            $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $input['keyword']).'%';
-            $query->where(function ($query) use ($keyword) {
-                $query->whereRaw("LOWER(title) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword])
-                    ->orWhereRaw("LOWER(author) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword]);
-            });
-        }
+        $query = Book::matchingKeyword($input['keyword'] ?? '')
+            ->with('genres')->withCount('reviews')->withAvg('reviews', 'rating');
         if (isset($input['genre_id'])) {
             $query->whereHas('genres', fn ($query) => $query->where('genres.id', $input['genre_id']));
         }

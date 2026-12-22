@@ -26,14 +26,7 @@ class BookController extends Controller
     public function index(BookIndexRequest $request): View
     {
         $input = $request->validated();
-        $query = Book::query();
-        if (($input['keyword'] ?? '') !== '') {
-            $keyword = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $input['keyword']).'%';
-            $query->where(function ($query) use ($keyword) {
-                $query->whereRaw("LOWER(title) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword])
-                    ->orWhereRaw("LOWER(author) COLLATE utf8mb4_bin LIKE LOWER(?) COLLATE utf8mb4_bin ESCAPE '!'", [$keyword]);
-            });
-        }
+        $query = Book::matchingKeyword($input['keyword'] ?? '');
         if (isset($input['genre'])) {
             $query->whereHas('genres', fn ($query) => $query->where('genres.id', $input['genre']));
         }
@@ -71,10 +64,14 @@ class BookController extends Controller
         $book->load([
             'genres',
             'reviews' => fn ($query) => $query->orderByDesc('created_at'),
-            'reviews.user',
-            'reviews.likedByUsers',
+            'reviews.user:id,name',
+            'reviews.likedByUsers:users.id',
         ]);
-        $request->user()?->load(['favoriteBooks', 'likedReviews']);
+        // 既存Bladeの関連参照を保ち、表示中の書籍に必要な状態だけを取得する。
+        $request->user()?->load([
+            'favoriteBooks' => fn ($query) => $query->where('books.id', $book->id)->select('books.id'),
+            'likedReviews' => fn ($query) => $query->where('reviews.book_id', $book->id)->select('reviews.id'),
+        ]);
 
         return view('books.show', ['book' => $book]);
     }

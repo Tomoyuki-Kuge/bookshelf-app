@@ -273,6 +273,9 @@ class ReadingPlanTest extends TestCase
             $targetNotificationIds = [$this->notification($plan)];
             $other = $this->plan(['book_id' => $book->id]);
             $targetNotificationIds[] = $this->notification($other);
+            $this->notification($plan, ['notifiable_id' => $other->user_id]);
+            $this->notification($other, ['notifiable_id' => $plan->user_id]);
+            $this->notification($plan, ['notifiable_type' => 'Other']);
             $unrelated = $this->plan();
             $this->notification($unrelated);
             $before = $unrelated->fresh()->getRawOriginal();
@@ -289,6 +292,36 @@ class ReadingPlanTest extends TestCase
             $this->assertSame($before, $unrelated->fresh()->getRawOriginal());
             $this->assertSame($remaining, DB::table('notifications')->orderBy('id')->get()->toJson());
         }
+    }
+
+    /** 多数計画の通知削除をまとめても、分割境界以降と無関係通知の保持を保証する。 */
+    public function test_book_deletion_batches_notification_queries_and_preserves_unrelated_rows(): void
+    {
+        $book = Book::factory()->create();
+        $user = User::factory()->create();
+        $plans = ReadingPlan::factory()->count(101)->create(['book_id' => $book->id, 'user_id' => $user->id]);
+        foreach ($plans as $index => $plan) {
+            $this->notification($plan, ['data' => json_encode(['plan_id' => $index % 2 === 0 ? $plan->id : (string) $plan->id])]);
+        }
+        $unrelated = $this->plan(['user_id' => $user->id]);
+        $keepIds = [$this->notification($unrelated), $this->notification($plans->first(), ['notifiable_id' => $book->user_id])];
+        $before = DB::table('notifications')->whereIn('id', $keepIds)->orderBy('id')->get()->toJson();
+        $this->actingAs($book->user);
+
+        DB::enableQueryLog();
+        try {
+            $this->delete(route('books.destroy', $book))->assertRedirect(route('books.index'));
+            $deletes = collect(DB::getQueryLog())->filter(fn ($query) => str_starts_with($query['query'], 'delete from `notifications`'))->count();
+        } finally {
+            DB::disableQueryLog();
+            DB::flushQueryLog();
+        }
+
+        $this->assertGreaterThan(0, $deletes);
+        $this->assertLessThan($plans->count(), $deletes);
+        $this->assertSame(0, ReadingPlan::where('book_id', $book->id)->count());
+        $this->assertSame($before, DB::table('notifications')->orderBy('id')->get()->toJson());
+        $this->assertNotNull($unrelated->fresh());
     }
 
     /** 日本時間の境界・更新旧入力・保存障害後の不変を照合する。 */
