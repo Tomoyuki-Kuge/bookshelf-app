@@ -1,3 +1,4 @@
+<!-- 受け入れ時の照合結果と現行実装への参照を記録する。 -->
 実施日: 2026-12-22（日本時間）
 
 # Bookshelf 全体受け入れの照合報告
@@ -31,7 +32,7 @@
 | AF-07／notifications | C → RC | [日次Action](../app/Actions/RunReadingPlanDailyBatch.php)が既読を含む既存通知を検索して重複送信を防ぐ実物に、CRUD表を合わせた |
 | AF-07／users | 応用CRUD表に列なし → R | 日次Actionの計画所有者取得・通知先参照に合わせてusers列を追加した |
 | AF-06／users | 応用CRUD表に列なし → R | [保存Action](../app/Actions/SaveReadingPlan.php)の利用者行取得・ロックを反映。共通認証と別の業務処理として計上した |
-| AF-04／users・標準トークン表 | 応用表のusers列なし、表外の参照が不明確 → usersのRと補助表参照の注記 | [API Controller](../app/Http/Controllers/Api/BookController.php)の保存直前の主体・トークン再確認、応答用投稿者取得に合わせた |
+| AF-04／users・標準トークン表 | 応用表のusers列なし、表外の参照が不明確 → usersのRと補助表参照の注記 | [API Controller](../app/Http/Controllers/Api/V1/BookController.php)の保存直前の主体・トークン再確認、応答用投稿者取得に合わせた |
 | F-27／reading_plans | 応用Seederの追加CRUD行なし → C、計画者・書籍のR | [DatabaseSeeder](../database/seeders/DatabaseSeeder.php)がReadingPlanSeederを実行して6計画を作成する実物を追加行へ反映。基本表の履歴は保持した |
 | F-08 Web書籍削除 | 応用の計画・通知削除が表で不明確 → reading_plansのR・D連、notificationsのD | [書籍削除Action](../app/Actions/DeleteBookReadingPlans.php)が計画を取得・ロックし、関連通知を削除する処理に合わせた |
 | AF-04 API書籍削除／reading_plans | D連のみ → R・D連 | APIも同じ書籍削除Actionを呼ぶため、実際の取得・ロックをRへ反映した |
@@ -152,7 +153,7 @@
 | F-14 ジャンル削除／books | — → R | [books()->exists()](../app/Http/Controllers/GenreController.php)による紐付き有無の確認を反映。同じく現行実装の参照を表し、JOIN方式は固定しない |
 | F-17 レビュー削除／books | — → R | [ReviewController::destroy()](../app/Http/Controllers/ReviewController.php)の親書籍の存在確認・共有ロックを反映 |
 | F-18 レビューいいね／books | — → R | [ReviewLikeController](../app/Http/Controllers/ReviewLikeController.php)の親書籍の存在確認・共有ロックを反映 |
-| F-24 API書籍登録／reviews | — → R | [API BookController::loadDetail()](../app/Http/Controllers/Api/BookController.php)の応答用レビュー取得・件数・平均集計を反映。空のレビューも参照対象とする |
+| F-24 API書籍登録／reviews | — → R | [API BookController::loadDetail()](../app/Http/Controllers/Api/V1/BookController.php)の応答用レビュー取得・件数・平均集計を反映。空のレビューも参照対象とする |
 | F-25 API書籍更新／reviews | — → R | 同じloadDetail()による既存レビュー・投稿者・集計値の取得を反映。別機能へのリダイレクト先の取得ではない |
 | F-27 初期データ／reviews | C → RC | [SeedReferences::reviewsForSamples()](../database/seeders/SeedReferences.php)の、いいね対象を特定するサンプルレビュー照合をRとして反映 |
 
