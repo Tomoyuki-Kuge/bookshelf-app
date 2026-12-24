@@ -37,7 +37,7 @@ T番号は本書内の対応番号。
 
 ## ER図
 
-関係とキーだけを示し、既存7表へ今回指定の読書計画・通知2表を追加する。全列・型・NULL可否は次節。[既存の詳細ER図](../erd.svg)は基本段階の控えで、今回の応用追加は本書のMermaidを参照する。物理DBではジャンル未登録の書籍を許容する。書籍のジャンル1件以上は登録・編集時の業務条件で、後続IssueのFormRequest／Validationで保証し、外部キーでは最小件数を保証しない。
+関係とキーだけを示し、既存7表へ今回指定の読書計画・通知2表を追加する。全列・型・NULL可否は次節。[基本段階の詳細ER図（削除前の履歴）](https://github.com/Tomoyuki-Kuge/bookshelf-app/blob/9f107c4a1a4c37e1e0e93acd51cf70f3d02de1ca/docs/erd.svg)は基本段階の控えで、今回の応用追加は本書のMermaidを参照する。物理DBではジャンル未登録の書籍を許容する。書籍のジャンル1件以上は登録・編集時の業務条件で、後続IssueのFormRequest／Validationで保証し、外部キーでは最小件数を保証しない。
 
 ```mermaid
 erDiagram
