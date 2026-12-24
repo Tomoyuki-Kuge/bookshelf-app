@@ -1,3 +1,8 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* 読書計画一覧の表を横スクロールさせ、狭い画面でも操作列へ到達できるようにする。 */
+main:has(select[name="status"]) .overflow-hidden:has(> .p-6 > table) {
+    overflow-x: auto;
+}

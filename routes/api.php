@@ -2,7 +2,7 @@
 
 /** 公開取得とBearer認証付き書き込みの書籍APIを定義する。 */
 
-use App\Http\Controllers\Api\BookController;
+use App\Http\Controllers\Api\V1\BookController;
 use Illuminate\Support\Facades\Route;
 
 Route::prefix('v1')->name('api.')->group(function () {

@@ -1,3 +1,4 @@
+<!-- APIの配置・認可・入出力契約を管理する。 -->
 # 権限・ルーティング・公開API設計
 
 作成日: 2026-11-15 / 最終整理日: 2026-12-22
@@ -202,6 +203,8 @@ AQ-09-04に従い、形式不正を422、外部障害等を502／503／504に変
 ## 公開API
 
 ### 共通契約・経路
+
+シート3行5に従い、API Controllerは`App\Http\Controllers\Api\V1`（`app/Http/Controllers/Api/V1/`）へ配置する。共通の`BookResource`・`BookCollection`は`App\Http\Resources`に維持し、URL・ルート名・JSON構造は変更しない。
 
 既存の5本を維持し、GETの2本は公開、POST・PUT・DELETEは `auth:sanctum` による認証とBearerトークン必須の契約へ変更する。利用者向けトークン発行APIや、ジャンル・レビュー・お気に入り・計画・通知のAPIは今回追加しない。トークンの運用は[Sanctum認証と所有者Policy](#sanctum認証と所有者policy応用)に従う。
 
