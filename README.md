@@ -37,6 +37,8 @@
 
 ## ER図
 
+[ER図を開く（ERD(AQ).svg）](<docs/ERD(AQ).svg>)
+
 [データ設計のMermaid ER図](docs/design/data.md#er図)を参照してください。書籍・ジャンル・レビュー・お気に入り・いいね・読書計画・通知の関連を記載しています。
 
 ## 環境構築手順
